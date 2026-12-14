@@ -9,7 +9,9 @@
     "gen": "openapi-ts",
     "typecheck": "pnpm gen && tsc -p tsconfig.json",
     "test": "pnpm gen && vitest run",
-    "e2e": "pnpm gen && playwright test"
+    "e2e": "pnpm gen && playwright test",
+    "size": "node scripts/size-config.mjs && size-limit",
+    "perf": "pnpm build && node scripts/lighthouse.mjs"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-display": "5.3.1",
@@ -37,6 +39,7 @@
     "@hey-api/openapi-ts": "0.99.0",
     "@hono/node-server": "2.1.11",
     "@playwright/test": "1.66.0",
+    "@size-limit/file": "14.3.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-plugin": "1.170.1",
     "@testing-library/jest-dom": "8.0.0",
@@ -48,7 +51,9 @@
     "@vitejs/plugin-react": "6.3.1",
     "axe-core": "4.14.1",
     "jsdom": "31.0.1",
+    "lighthouse": "13.8.0",
     "shadcn": "4.24.1",
+    "size-limit": "14.3.0",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
     "vite": "8.4.2",
