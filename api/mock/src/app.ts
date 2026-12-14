@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { chatRoutes } from "./chat";
 import type { Deps } from "./deps";
 import { internal, notFound, ProblemError, problemResponse } from "./problem";
 import { clusterRoutes } from "./routes/clusters";
@@ -35,7 +36,8 @@ export function createApp({ scenario, sleep = realSleep, now = Date.now }: Optio
       .route("/", spendRoutes(deps))
       .route("/", clusterRoutes(deps))
       .route("/", workloadRoutes(deps))
-      .route("/", deploymentRoutes(deps)),
+      .route("/", deploymentRoutes(deps))
+      .route("/", chatRoutes(deps)),
   );
 
   app.notFound((c) =>

@@ -2,7 +2,7 @@ import type { ValidateFunction } from "ajv";
 import { describe, expect, it } from "vitest";
 import { SCENARIO_NAMES } from "../src/scenarios";
 import { createAjv, spec } from "../src/spec";
-import { API, appFor, get, newDeployment, PROJECT, post } from "./helpers";
+import { API, appFor, get, newDeployment, PROJECT, parseSse, post } from "./helpers";
 
 type MediaType = { schema?: object };
 type OperationObject = {
@@ -36,6 +36,8 @@ type Case = {
   url: string;
   body?: unknown;
 };
+
+const CHAT_BODY = { messages: [{ role: "user", content: "How do I reset my password?" }] };
 
 const cases = (n: string): Case[] => [
   { op: "/api/v1/projects", method: "GET", url: `${API}/projects` },
@@ -118,7 +120,43 @@ const cases = (n: string): Case[] => [
     method: "GET",
     url: `${PROJECT}/deployments/support-bot/metrics`,
   },
+  {
+    op: "/api/v1/projects/{project}/deployments/{name}/chat",
+    method: "POST",
+    url: `${PROJECT}/deployments/nightly-summarizer/chat`,
+    body: CHAT_BODY,
+  },
+  {
+    op: "/api/v1/projects/{project}/deployments/{name}/chat",
+    method: "POST",
+    url: `${PROJECT}/deployments/nope/chat`,
+    body: CHAT_BODY,
+  },
+  {
+    op: "/api/v1/projects/{project}/deployments/{name}/chat",
+    method: "POST",
+    url: `${PROJECT}/deployments/nightly-summarizer/chat`,
+    body: { messages: [] },
+  },
 ];
+
+const eventSchemas = {
+  delta: spec.components.schemas.ChatDelta as object,
+  done: spec.components.schemas.ChatDone as object,
+};
+
+/** Frames are `delta`* then exactly one `done`, each event's JSON valid for its schema. */
+function expectEventStream(text: string) {
+  const frames = parseSse(text);
+  expect(frames.at(-1)?.event).toBe("done");
+  expect(frames.filter((f) => f.event === "done")).toHaveLength(1);
+  for (const frame of frames) {
+    const schema = eventSchemas[frame.event as keyof typeof eventSchemas];
+    expect(schema, `unknown event '${frame.event}'`).toBeDefined();
+    const validate = validatorFor(schema);
+    expect(validate(frame.data), ajv.errorsText(validate.errors)).toBe(true);
+  }
+}
 
 describe.each(SCENARIO_NAMES)("contract: %s scenario", (scenario) => {
   const app = appFor(scenario);
@@ -126,8 +164,7 @@ describe.each(SCENARIO_NAMES)("contract: %s scenario", (scenario) => {
   it("has a request case for every operation in the contract", () => {
     const covered = new Set(cases(scenario).map((c) => `${c.method} ${c.op}`));
     const missing = [...operations.keys()].filter((key) => !covered.has(key));
-    // chat is covered by chat.test.ts, which parses the event stream
-    expect(missing).toEqual(["POST /api/v1/projects/{project}/deployments/{name}/chat"]);
+    expect(missing).toEqual([]);
   });
 
   it.each(cases(scenario).map((c) => [`${c.method} ${c.url}`, c] as const))(
@@ -151,6 +188,10 @@ describe.each(SCENARIO_NAMES)("contract: %s scenario", (scenario) => {
         `content type '${mediaType}' is not documented for ${res.status}`,
       ).toBeDefined();
 
+      if (mediaType === "text/event-stream") {
+        expectEventStream(await res.text());
+        return;
+      }
       const body = await res.json();
       const validate = validatorFor(media?.schema ?? {});
       expect(validate(body), ajv.errorsText(validate.errors)).toBe(true);
