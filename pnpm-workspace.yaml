@@ -1,0 +1,7 @@
+packages:
+  - web
+  - api/mock
+allowBuilds:
+  esbuild: false
+minimumReleaseAgeExclude:
+  - "@hookform/resolvers@7.0.16"

@@ -1,0 +1,47 @@
+import { client } from "@/api/gen/client.gen";
+import type { Problem } from "@/api/gen/types.gen";
+import { zProblem } from "@/api/gen/zod.gen";
+
+export class ProblemError extends Error {
+  readonly problem: Problem;
+
+  constructor(problem: Problem) {
+    super(`${problem.title}: ${problem.detail}`);
+    this.name = "ProblemError";
+    this.problem = problem;
+  }
+}
+
+const UNREACHABLE: Problem = {
+  type: "about:blank",
+  title: "Cannot reach the API",
+  status: 0,
+  detail: "The request did not get a response. Check that the API is running, then try again.",
+};
+
+export function toProblem(thrown: unknown, response?: Response): Problem {
+  if (thrown instanceof ProblemError) return thrown.problem;
+  const parsed = zProblem.safeParse(thrown);
+  if (parsed.success) return parsed.data;
+  if (response) {
+    return {
+      type: "about:blank",
+      title: response.statusText || `Request failed with status ${response.status}`,
+      status: response.status,
+      detail: "The API answered with something that is not a problem document.",
+    };
+  }
+  return UNREACHABLE;
+}
+
+export function isRetryable(error: unknown): boolean {
+  return (
+    !(error instanceof ProblemError) || error.problem.status === 0 || error.problem.status >= 500
+  );
+}
+
+export function installProblemBoundary(): void {
+  client.interceptors.error.use(
+    (thrown, response) => new ProblemError(toProblem(thrown, response)),
+  );
+}

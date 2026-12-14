@@ -1,0 +1,1239 @@
+openapi: 3.0.3
+info:
+  title: Nebula API
+  version: 0.1.0
+  description: |
+    The Nebula control-plane API used by the web console, CLI and MCP server.
+    This is the M1 slice (work item 0001): projects, spend, clusters, workloads and
+    model deployments with a chat stream.
+
+    Money is USD as a JSON number rounded to 4 decimals. It is a display estimate,
+    not a bill. Lists use `limit` and `cursor` and return `{ items, nextCursor }`.
+    Errors are `application/problem+json` (RFC 9457).
+  license:
+    name: Proprietary
+servers:
+  - url: /
+    description: Same origin as the console (the dev server proxies `/api` to the mock)
+security:
+  - bearerAuth: []
+tags:
+  - name: Projects
+    description: Teams and their budgets.
+  - name: Spend
+    description: Cost per hour, today and month to date.
+  - name: Clusters
+    description: The hub and its spokes on GKE and EKS.
+  - name: Workloads
+    description: Training runs, model deployments and workspaces.
+  - name: Deployments
+    description: Model deployments, their metrics and chat.
+
+paths:
+  /api/v1/projects:
+    get:
+      operationId: listProjects
+      summary: List projects
+      description: Projects the caller can see. Not project-scoped.
+      tags: [Projects]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of projects.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectList"
+              example:
+                items:
+                  - name: support-assistant
+                    monthlyBudgetUsd: 1000
+                nextCursor: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/projects/{project}/spend/summary:
+    get:
+      operationId: getSpendSummary
+      summary: Get the spend summary
+      description: Spend per hour by category, today's spend, and month-to-date against budget.
+      tags: [Spend]
+      parameters:
+        - $ref: "#/components/parameters/Project"
+      responses:
+        "200":
+          description: The current spend summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpendSummary"
+              example:
+                usdPerHour: 4.12
+                byCategory:
+                  - { category: training, usdPerHour: 1.9 }
+                  - { category: inference, usdPerHour: 1.28 }
+                  - { category: workspaces, usdPerHour: 0.62 }
+                  - { category: idle, usdPerHour: 0.32 }
+                todayUsd: 61.4
+                monthToDateUsd: 412
+                monthBudgetUsd: 1000
+                monthForecastUsd: 880
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/clusters:
+    get:
+      operationId: listClusters
+      summary: List clusters
+      description: >-
+        The hub and its spokes. Clusters are platform-wide, so this is not
+        project-scoped; workloads are filtered to the project.
+      tags: [Clusters]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of clusters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClusterList"
+              example:
+                items:
+                  - name: gke-hub-us-central1
+                    cloud: gcp
+                    region: us-central1
+                    role: hub
+                    gpus: { total: 0, busy: 0, type: L4 }
+                    usdPerHour: 0
+                    queue: { waiting: 0 }
+                    connected: true
+                    lastSeen: "2026-12-14T09:30:00Z"
+                  - name: gke-spoke-us-central1
+                    cloud: gcp
+                    region: us-central1
+                    role: spoke
+                    gpus: { total: 12, busy: 8, type: L4 }
+                    usdPerHour: 2.67
+                    queue: { waiting: 1, reason: waiting for a spot L4 }
+                    connected: true
+                    lastSeen: "2026-12-14T09:30:00Z"
+                  - name: eks-spoke-us-east-1
+                    cloud: aws
+                    region: us-east-1
+                    role: spoke
+                    gpus: { total: 8, busy: 3, type: L4 }
+                    usdPerHour: 1.45
+                    queue: { waiting: 0 }
+                    connected: true
+                    lastSeen: "2026-12-14T09:29:58Z"
+                nextCursor: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/projects/{project}/workloads:
+    get:
+      operationId: listWorkloads
+      summary: List workloads
+      description: >-
+        Training runs, model deployments and workspaces in the project, one row each.
+        The Overview "Running now" table uses `phase=Running&sort=-usdPerHour`.
+      tags: [Workloads]
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - name: phase
+          in: query
+          description: Only workloads in this phase.
+          schema:
+            $ref: "#/components/schemas/WorkloadPhase"
+        - name: sort
+          in: query
+          description: Sort key. A leading `-` sorts descending.
+          schema:
+            type: string
+            enum: [name, -name, usdPerHour, -usdPerHour]
+            default: name
+            example: -usdPerHour
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of workloads.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkloadList"
+              example:
+                items:
+                  - kind: TrainingRun
+                    name: qwen-support-lora
+                    cluster: gke-spoke-us-central1
+                    gpus: { count: 2, type: L4, capacity: spot }
+                    status: { phase: Running, message: "Step 1,840 of 3,000" }
+                    usdPerHour: 1.06
+                  - kind: TrainingRun
+                    name: eval-sweep-3
+                    cluster: eks-spoke-us-east-1
+                    gpus: { count: 2, type: L4, capacity: spot }
+                    status: { phase: Running, message: Running }
+                    usdPerHour: 0.84
+                  - kind: ModelDeployment
+                    name: support-bot
+                    cluster: eks-spoke-us-east-1
+                    gpus: { count: 1, type: L4, capacity: on-demand }
+                    status: { phase: Running, message: Serving 14 req/s }
+                    usdPerHour: 0.8
+                  - kind: Workspace
+                    name: nok-notebook
+                    cluster: gke-spoke-us-central1
+                    gpus: { count: 1, type: L4, capacity: on-demand }
+                    status: { phase: Idle, message: "Idle 38 min, stops in 22" }
+                    usdPerHour: 0.71
+                nextCursor: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/projects/{project}/deployments:
+    get:
+      operationId: listDeployments
+      summary: List model deployments
+      tags: [Deployments]
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of deployments.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentList"
+              example:
+                items:
+                  - name: support-bot
+                    model: models/qwen3-8b-support
+                    runtime: vllm
+                    tier: interactive
+                    pool: l4-ondemand
+                    cluster: eks-spoke-us-east-1
+                    cloud: aws
+                    replicas: { min: 1, max: 4, ready: 1 }
+                    slo: { ttftP95Ms: 800 }
+                    status: { phase: Ready, message: 1 of 1 replicas ready }
+                    metrics: { requestsPerSecond: 14, ttftP95Ms: 312, tokensPerSecond: 41.8 }
+                    usdPerHour: 0.8
+                    endpoint: https://api.nebula.example.com/support-assistant/support-bot/v1
+                nextCursor: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createDeployment
+      summary: Create a model deployment, or preview its placement
+      description: >-
+        With `dryRun=true` nothing is created and the response is `200` with the
+        `Placement` the scheduler would choose, including its estimated cost per hour.
+        Without it the deployment is created and the response is `201` with the
+        `Deployment`.
+      tags: [Deployments]
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - name: dryRun
+          in: query
+          description: Preview the placement without creating anything.
+          schema:
+            type: boolean
+            default: false
+            example: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeploymentSpec"
+            example:
+              name: support-bot
+              model: models/qwen3-8b-support
+              runtime: vllm
+              tier: interactive
+              pool: l4-ondemand
+              replicas: { min: 1, max: 4 }
+              slo: { ttftP95Ms: 800 }
+      responses:
+        "200":
+          description: Dry run only. Where the deployment would run.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Placement"
+              example:
+                chosen:
+                  cluster: eks-spoke-us-east-1
+                  pool: l4-ondemand
+                  usdPerHour: 0.8
+                  reason: Cheapest on-demand L4 with no wait
+                candidates:
+                  - cluster: eks-spoke-us-east-1
+                    pool: l4-ondemand
+                    usdPerHour: 0.8
+                    waitSeconds: 0
+                    score: 0.92
+                  - cluster: gke-spoke-us-central1
+                    pool: l4-ondemand
+                    usdPerHour: 0.71
+                    waitSeconds: 0
+                    score: 0.81
+                    rejected: Project is over its quota on this spoke
+        "201":
+          description: The deployment was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+              examples:
+                supportBot:
+                  $ref: "#/components/examples/SupportBot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/projects/{project}/deployments/{name}:
+    get:
+      operationId: getDeployment
+      summary: Get a model deployment
+      tags: [Deployments]
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - $ref: "#/components/parameters/DeploymentName"
+      responses:
+        "200":
+          description: The deployment with its observed status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+              examples:
+                supportBot:
+                  $ref: "#/components/examples/SupportBot"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/projects/{project}/deployments/{name}/metrics:
+    get:
+      operationId: getDeploymentMetrics
+      summary: Get a metric series for a deployment
+      tags: [Deployments]
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - $ref: "#/components/parameters/DeploymentName"
+        - name: metric
+          in: query
+          required: true
+          description: Which series to return.
+          schema:
+            $ref: "#/components/schemas/Metric"
+        - name: window
+          in: query
+          description: How far back the series reaches.
+          schema:
+            type: string
+            enum: [15m, 1h, 6h, 24h]
+            default: 1h
+            example: 1h
+      responses:
+        "200":
+          description: One metric series, one point per `stepSeconds`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricSeries"
+              example:
+                metric: ttft_p95_ms
+                stepSeconds: 60
+                points: [[1765704000, 301], [1765704060, 318], [1765704120, 312]]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/projects/{project}/deployments/{name}/chat:
+    post:
+      operationId: chatDeployment
+      summary: Chat with a deployment (streamed)
+      description: |
+        Sends a conversation to the deployment and streams the reply as
+        Server-Sent Events. The UI never calls a model endpoint directly.
+
+        Framing: each event is `event: <name>` and `data: <json>` followed by a blank
+        line. There are two event names.
+
+        - `delta`: zero or more. The data is `ChatDelta`, the next piece of reply text.
+        - `done`: exactly one, last. The data is `ChatDone`, the timing for this reply.
+
+        Errors before the stream starts use the usual problem responses. A failure
+        mid-stream ends the connection without a `done` event.
+      tags: [Deployments]
+      parameters:
+        - $ref: "#/components/parameters/Project"
+        - $ref: "#/components/parameters/DeploymentName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+            example:
+              messages:
+                - { role: user, content: How do I reset my password? }
+              maxTokens: 256
+      responses:
+        "200":
+          description: A stream of `delta` events followed by one `done` event.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: >-
+                  Server-Sent Events. Event data is `ChatDelta` for `delta` and
+                  `ChatDone` for `done`.
+              example: |
+                event: delta
+                data: {"text":"Open Settings"}
+
+                event: delta
+                data: {"text":", then choose Security."}
+
+                event: done
+                data: {"ttftMs":312,"tokensPerSecond":41.8,"outputTokens":180}
+
+          x-sse-events:
+            delta:
+              $ref: "#/components/schemas/ChatDelta"
+            done:
+              $ref: "#/components/schemas/ChatDone"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Any bearer token is accepted by the mock.
+
+  parameters:
+    Project:
+      name: project
+      in: path
+      required: true
+      description: Project name.
+      schema:
+        type: string
+        example: support-assistant
+    DeploymentName:
+      name: name
+      in: path
+      required: true
+      description: Deployment name, unique within the project.
+      schema:
+        type: string
+        example: support-bot
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of items to return.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 100
+        example: 100
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from the previous page's `nextCursor`.
+      schema:
+        type: string
+        example: eyJvIjoxMDB9
+
+  responses:
+    BadRequest:
+      description: The request is malformed or a parameter is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://nebula.example.com/problems/invalid-request
+            title: Invalid request
+            status: 400
+            detail: "Query parameter 'metric' must be one of ttft_p95_ms, tokens_per_second, requests_per_second, replicas."
+    NotFound:
+      description: The project or deployment does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://nebula.example.com/problems/not-found
+            title: Not found
+            status: 404
+            detail: "Deployment 'support-bot-2' does not exist in project 'support-assistant'."
+    Conflict:
+      description: A deployment with this name already exists in the project.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://nebula.example.com/problems/conflict
+            title: Already exists
+            status: 409
+            detail: "Deployment 'support-bot' already exists in project 'support-assistant'."
+    Unavailable:
+      description: The API or a dependency is temporarily unavailable. Safe to retry.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://nebula.example.com/problems/unavailable
+            title: Service unavailable
+            status: 503
+            detail: The hub cannot reach the cost store. Try again in a few seconds.
+    Error:
+      description: Any other error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://nebula.example.com/problems/internal
+            title: Internal error
+            status: 500
+            detail: Something went wrong on the server.
+
+  examples:
+    SupportBot:
+      summary: The support-bot deployment
+      value:
+        name: support-bot
+        model: models/qwen3-8b-support
+        runtime: vllm
+        tier: interactive
+        pool: l4-ondemand
+        cluster: eks-spoke-us-east-1
+        cloud: aws
+        replicas: { min: 1, max: 4, ready: 1 }
+        slo: { ttftP95Ms: 800 }
+        status: { phase: Ready, message: 1 of 1 replicas ready }
+        metrics: { requestsPerSecond: 14, ttftP95Ms: 312, tokensPerSecond: 41.8 }
+        usdPerHour: 0.8
+        endpoint: https://api.nebula.example.com/support-assistant/support-bot/v1
+
+  schemas:
+    Problem:
+      type: object
+      description: An error in the RFC 9457 `application/problem+json` format.
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Identifies the problem type.
+          example: https://nebula.example.com/problems/not-found
+        title:
+          type: string
+          description: Short, stable summary of the problem type.
+          example: Not found
+        status:
+          type: integer
+          description: The HTTP status code.
+          example: 404
+        detail:
+          type: string
+          description: Explanation specific to this occurrence.
+          example: "Deployment 'support-bot-2' does not exist in project 'support-assistant'."
+      example:
+        type: https://nebula.example.com/problems/not-found
+        title: Not found
+        status: 404
+        detail: "Deployment 'support-bot-2' does not exist in project 'support-assistant'."
+
+    Cloud:
+      type: string
+      enum: [gcp, aws]
+      example: gcp
+    ClusterRole:
+      type: string
+      enum: [hub, spoke]
+      example: spoke
+    Capacity:
+      type: string
+      enum: [spot, on-demand]
+      example: spot
+    Tier:
+      type: string
+      description: "`interactive` keeps one warm replica; `batch` scales to zero."
+      enum: [interactive, batch]
+      example: interactive
+    Runtime:
+      type: string
+      enum: [vllm]
+      example: vllm
+    SpendCategory:
+      type: string
+      enum: [training, inference, workspaces, idle]
+      example: training
+    WorkloadKind:
+      type: string
+      enum: [TrainingRun, ModelDeployment, Workspace]
+      example: TrainingRun
+    WorkloadPhase:
+      type: string
+      enum: [Running, Pending, Idle, Failed, Succeeded]
+      example: Running
+    DeploymentPhase:
+      type: string
+      enum: [Ready, Scaling, Pending, Failed]
+      example: Ready
+    Metric:
+      type: string
+      enum: [ttft_p95_ms, tokens_per_second, requests_per_second, replicas]
+      example: ttft_p95_ms
+
+    Project:
+      type: object
+      required: [name, monthlyBudgetUsd]
+      properties:
+        name:
+          type: string
+          example: support-assistant
+        monthlyBudgetUsd:
+          type: number
+          example: 1000
+      example:
+        name: support-assistant
+        monthlyBudgetUsd: 1000
+    ProjectList:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Pass as `cursor` for the next page. Null on the last page.
+          example: null
+      example:
+        items:
+          - { name: support-assistant, monthlyBudgetUsd: 1000 }
+        nextCursor: null
+
+    ClusterGpus:
+      type: object
+      required: [total, busy, type]
+      properties:
+        total:
+          type: integer
+          example: 12
+        busy:
+          type: integer
+          example: 8
+        type:
+          type: string
+          example: L4
+      example: { total: 12, busy: 8, type: L4 }
+    ClusterQueue:
+      type: object
+      required: [waiting]
+      properties:
+        waiting:
+          type: integer
+          description: Workloads waiting for capacity on this cluster.
+          example: 1
+        reason:
+          type: string
+          description: Why they wait. Absent when nothing waits.
+          example: waiting for a spot L4
+      example: { waiting: 1, reason: waiting for a spot L4 }
+    Cluster:
+      type: object
+      required: [name, cloud, region, role, gpus, usdPerHour, queue, connected, lastSeen]
+      properties:
+        name:
+          type: string
+          example: gke-spoke-us-central1
+        cloud:
+          $ref: "#/components/schemas/Cloud"
+        region:
+          type: string
+          example: us-central1
+        role:
+          $ref: "#/components/schemas/ClusterRole"
+        gpus:
+          $ref: "#/components/schemas/ClusterGpus"
+        usdPerHour:
+          type: number
+          example: 2.67
+        queue:
+          $ref: "#/components/schemas/ClusterQueue"
+        connected:
+          type: boolean
+          description: True when a spoke has pulled from the hub in the last 60 seconds.
+          example: true
+        lastSeen:
+          type: string
+          format: date-time
+          example: "2026-12-14T09:30:00Z"
+      example:
+        name: gke-spoke-us-central1
+        cloud: gcp
+        region: us-central1
+        role: spoke
+        gpus: { total: 12, busy: 8, type: L4 }
+        usdPerHour: 2.67
+        queue: { waiting: 1, reason: waiting for a spot L4 }
+        connected: true
+        lastSeen: "2026-12-14T09:30:00Z"
+    ClusterList:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cluster"
+        nextCursor:
+          type: string
+          nullable: true
+          example: null
+      example:
+        items:
+          - name: eks-spoke-us-east-1
+            cloud: aws
+            region: us-east-1
+            role: spoke
+            gpus: { total: 8, busy: 3, type: L4 }
+            usdPerHour: 1.45
+            queue: { waiting: 0 }
+            connected: true
+            lastSeen: "2026-12-14T09:29:58Z"
+        nextCursor: null
+
+    WorkloadGpus:
+      type: object
+      required: [count, type, capacity]
+      properties:
+        count:
+          type: integer
+          example: 2
+        type:
+          type: string
+          example: L4
+        capacity:
+          $ref: "#/components/schemas/Capacity"
+      example: { count: 2, type: L4, capacity: spot }
+    WorkloadStatus:
+      type: object
+      required: [phase, message]
+      properties:
+        phase:
+          $ref: "#/components/schemas/WorkloadPhase"
+        message:
+          type: string
+          example: Step 1,840 of 3,000
+      example: { phase: Running, message: "Step 1,840 of 3,000" }
+    Workload:
+      type: object
+      description: One row in "Running now", of any kind.
+      required: [kind, name, cluster, gpus, status, usdPerHour]
+      properties:
+        kind:
+          $ref: "#/components/schemas/WorkloadKind"
+        name:
+          type: string
+          example: qwen-support-lora
+        cluster:
+          type: string
+          description: Name of the cluster it runs on.
+          example: gke-spoke-us-central1
+        gpus:
+          $ref: "#/components/schemas/WorkloadGpus"
+        status:
+          $ref: "#/components/schemas/WorkloadStatus"
+        usdPerHour:
+          type: number
+          example: 1.06
+      example:
+        kind: TrainingRun
+        name: qwen-support-lora
+        cluster: gke-spoke-us-central1
+        gpus: { count: 2, type: L4, capacity: spot }
+        status: { phase: Running, message: "Step 1,840 of 3,000" }
+        usdPerHour: 1.06
+    WorkloadList:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Workload"
+        nextCursor:
+          type: string
+          nullable: true
+          example: null
+      example:
+        items:
+          - kind: Workspace
+            name: nok-notebook
+            cluster: gke-spoke-us-central1
+            gpus: { count: 1, type: L4, capacity: on-demand }
+            status: { phase: Idle, message: "Idle 38 min, stops in 22" }
+            usdPerHour: 0.71
+        nextCursor: null
+
+    CategorySpend:
+      type: object
+      required: [category, usdPerHour]
+      properties:
+        category:
+          $ref: "#/components/schemas/SpendCategory"
+        usdPerHour:
+          type: number
+          example: 1.9
+      example: { category: training, usdPerHour: 1.9 }
+    SpendSummary:
+      type: object
+      required: [usdPerHour, byCategory, todayUsd, monthToDateUsd, monthBudgetUsd, monthForecastUsd]
+      properties:
+        usdPerHour:
+          type: number
+          example: 4.12
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategorySpend"
+        todayUsd:
+          type: number
+          example: 61.4
+        monthToDateUsd:
+          type: number
+          example: 412
+        monthBudgetUsd:
+          type: number
+          example: 1000
+        monthForecastUsd:
+          type: number
+          example: 880
+      example:
+        usdPerHour: 4.12
+        byCategory:
+          - { category: training, usdPerHour: 1.9 }
+          - { category: inference, usdPerHour: 1.28 }
+          - { category: workspaces, usdPerHour: 0.62 }
+          - { category: idle, usdPerHour: 0.32 }
+        todayUsd: 61.4
+        monthToDateUsd: 412
+        monthBudgetUsd: 1000
+        monthForecastUsd: 880
+
+    Replicas:
+      type: object
+      required: [min, max, ready]
+      properties:
+        min:
+          type: integer
+          example: 1
+        max:
+          type: integer
+          example: 4
+        ready:
+          type: integer
+          example: 1
+      example: { min: 1, max: 4, ready: 1 }
+    ReplicaRange:
+      type: object
+      required: [min, max]
+      properties:
+        min:
+          type: integer
+          minimum: 0
+          example: 1
+        max:
+          type: integer
+          minimum: 1
+          example: 4
+      example: { min: 1, max: 4 }
+    Slo:
+      type: object
+      required: [ttftP95Ms]
+      properties:
+        ttftP95Ms:
+          type: number
+          description: Target for p95 time to first token, in milliseconds.
+          example: 800
+      example: { ttftP95Ms: 800 }
+    DeploymentStatus:
+      type: object
+      required: [phase, message]
+      properties:
+        phase:
+          $ref: "#/components/schemas/DeploymentPhase"
+        message:
+          type: string
+          example: 1 of 1 replicas ready
+      example: { phase: Ready, message: 1 of 1 replicas ready }
+    DeploymentMetrics:
+      type: object
+      description: Latest observed values.
+      required: [requestsPerSecond, ttftP95Ms, tokensPerSecond]
+      properties:
+        requestsPerSecond:
+          type: number
+          example: 14
+        ttftP95Ms:
+          type: number
+          example: 312
+        tokensPerSecond:
+          type: number
+          example: 41.8
+      example: { requestsPerSecond: 14, ttftP95Ms: 312, tokensPerSecond: 41.8 }
+    DeploymentSpec:
+      type: object
+      description: What the caller asks for. Mirrors `ModelDeployment.spec` in design.md section 4.5.
+      required: [name, model, runtime, tier, pool, replicas, slo]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+          maxLength: 63
+          example: support-bot
+        model:
+          type: string
+          example: models/qwen3-8b-support
+        runtime:
+          $ref: "#/components/schemas/Runtime"
+        tier:
+          $ref: "#/components/schemas/Tier"
+        pool:
+          type: string
+          description: GPU pool name.
+          example: l4-ondemand
+        replicas:
+          $ref: "#/components/schemas/ReplicaRange"
+        slo:
+          $ref: "#/components/schemas/Slo"
+      example:
+        name: support-bot
+        model: models/qwen3-8b-support
+        runtime: vllm
+        tier: interactive
+        pool: l4-ondemand
+        replicas: { min: 1, max: 4 }
+        slo: { ttftP95Ms: 800 }
+    Deployment:
+      type: object
+      description: A model deployment, its spec plus observed status.
+      required:
+        [
+          name,
+          model,
+          runtime,
+          tier,
+          pool,
+          cluster,
+          cloud,
+          replicas,
+          slo,
+          status,
+          metrics,
+          usdPerHour,
+          endpoint,
+        ]
+      properties:
+        name:
+          type: string
+          example: support-bot
+        model:
+          type: string
+          example: models/qwen3-8b-support
+        runtime:
+          $ref: "#/components/schemas/Runtime"
+        tier:
+          $ref: "#/components/schemas/Tier"
+        pool:
+          type: string
+          example: l4-ondemand
+        cluster:
+          type: string
+          example: eks-spoke-us-east-1
+        cloud:
+          $ref: "#/components/schemas/Cloud"
+        replicas:
+          $ref: "#/components/schemas/Replicas"
+        slo:
+          $ref: "#/components/schemas/Slo"
+        status:
+          $ref: "#/components/schemas/DeploymentStatus"
+        metrics:
+          $ref: "#/components/schemas/DeploymentMetrics"
+        usdPerHour:
+          type: number
+          example: 0.8
+        endpoint:
+          type: string
+          format: uri
+          description: OpenAI-compatible base URL.
+          example: https://api.nebula.example.com/support-assistant/support-bot/v1
+      example:
+        name: support-bot
+        model: models/qwen3-8b-support
+        runtime: vllm
+        tier: interactive
+        pool: l4-ondemand
+        cluster: eks-spoke-us-east-1
+        cloud: aws
+        replicas: { min: 1, max: 4, ready: 1 }
+        slo: { ttftP95Ms: 800 }
+        status: { phase: Ready, message: 1 of 1 replicas ready }
+        metrics: { requestsPerSecond: 14, ttftP95Ms: 312, tokensPerSecond: 41.8 }
+        usdPerHour: 0.8
+        endpoint: https://api.nebula.example.com/support-assistant/support-bot/v1
+    DeploymentList:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Deployment"
+        nextCursor:
+          type: string
+          nullable: true
+          example: null
+      example:
+        items:
+          - name: support-bot
+            model: models/qwen3-8b-support
+            runtime: vllm
+            tier: interactive
+            pool: l4-ondemand
+            cluster: eks-spoke-us-east-1
+            cloud: aws
+            replicas: { min: 1, max: 4, ready: 1 }
+            slo: { ttftP95Ms: 800 }
+            status: { phase: Ready, message: 1 of 1 replicas ready }
+            metrics: { requestsPerSecond: 14, ttftP95Ms: 312, tokensPerSecond: 41.8 }
+            usdPerHour: 0.8
+            endpoint: https://api.nebula.example.com/support-assistant/support-bot/v1
+        nextCursor: null
+
+    MetricSeries:
+      type: object
+      required: [metric, stepSeconds, points]
+      properties:
+        metric:
+          $ref: "#/components/schemas/Metric"
+        stepSeconds:
+          type: integer
+          example: 60
+        points:
+          type: array
+          description: Pairs of `[unixSeconds, value]`.
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
+          example: [[1765704000, 301], [1765704060, 318]]
+      example:
+        metric: ttft_p95_ms
+        stepSeconds: 60
+        points: [[1765704000, 301], [1765704060, 318], [1765704120, 312]]
+
+    PlacementChoice:
+      type: object
+      required: [cluster, pool, usdPerHour, reason]
+      properties:
+        cluster:
+          type: string
+          example: eks-spoke-us-east-1
+        pool:
+          type: string
+          example: l4-ondemand
+        usdPerHour:
+          type: number
+          example: 0.8
+        reason:
+          type: string
+          example: Cheapest on-demand L4 with no wait
+      example:
+        cluster: eks-spoke-us-east-1
+        pool: l4-ondemand
+        usdPerHour: 0.8
+        reason: Cheapest on-demand L4 with no wait
+    PlacementCandidate:
+      type: object
+      required: [cluster, pool, usdPerHour, waitSeconds, score]
+      properties:
+        cluster:
+          type: string
+          example: gke-spoke-us-central1
+        pool:
+          type: string
+          example: l4-ondemand
+        usdPerHour:
+          type: number
+          example: 0.71
+        waitSeconds:
+          type: integer
+          example: 0
+        score:
+          type: number
+          description: Higher is better.
+          example: 0.81
+        rejected:
+          type: string
+          description: Why this candidate was ruled out. Absent for viable candidates.
+          example: Project is over its quota on this spoke
+      example:
+        cluster: gke-spoke-us-central1
+        pool: l4-ondemand
+        usdPerHour: 0.71
+        waitSeconds: 0
+        score: 0.81
+        rejected: Project is over its quota on this spoke
+    Placement:
+      type: object
+      description: The dry-run answer. Shared later with TrainingRun.
+      required: [chosen, candidates]
+      properties:
+        chosen:
+          $ref: "#/components/schemas/PlacementChoice"
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlacementCandidate"
+      example:
+        chosen:
+          cluster: eks-spoke-us-east-1
+          pool: l4-ondemand
+          usdPerHour: 0.8
+          reason: Cheapest on-demand L4 with no wait
+        candidates:
+          - cluster: eks-spoke-us-east-1
+            pool: l4-ondemand
+            usdPerHour: 0.8
+            waitSeconds: 0
+            score: 0.92
+
+    ChatRole:
+      type: string
+      enum: [system, user, assistant]
+      example: user
+    ChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          $ref: "#/components/schemas/ChatRole"
+        content:
+          type: string
+          example: How do I reset my password?
+      example: { role: user, content: How do I reset my password? }
+    ChatRequest:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        maxTokens:
+          type: integer
+          minimum: 1
+          example: 256
+      example:
+        messages:
+          - { role: user, content: How do I reset my password? }
+        maxTokens: 256
+    ChatDelta:
+      type: object
+      description: Data of a `delta` event. The next piece of reply text.
+      required: [text]
+      properties:
+        text:
+          type: string
+          example: Open Settings
+      example: { text: Open Settings }
+    ChatDone:
+      type: object
+      description: Data of the final `done` event. Timing for the whole reply.
+      required: [ttftMs, tokensPerSecond, outputTokens]
+      properties:
+        ttftMs:
+          type: number
+          description: Time to first token, in milliseconds.
+          example: 312
+        tokensPerSecond:
+          type: number
+          example: 41.8
+        outputTokens:
+          type: integer
+          example: 180
+      example: { ttftMs: 312, tokensPerSecond: 41.8, outputTokens: 180 }

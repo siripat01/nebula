@@ -1,10 +1,10 @@
 ---
 id: 0001
-status: accepted         # draft | accepted | rejected | built | shipped
+status: built            # draft | accepted | rejected | built | shipped
 spec: ./spec.md
 accepted_by: Siripat
 accepted_on: 2026-12-14
-pr:
+pr: https://github.com/siripat01/nebula/pull/1
 ---
 
 # Plan: Web console on TanStack with an OpenAPI contract and mock API
@@ -27,13 +27,39 @@ workspace with two packages: `web` and `api/mock`. Biome for lint and format.
 - `web/`: new package. `vite.config.ts` (router plugin, `/api` proxy to the mock),
   `openapi-ts.config.ts`, `components.json` (shadcn), `index.html`,
   `src/main.tsx`, `src/router.tsx`, `src/query.ts`, `src/styles/tokens.css`,
-  `src/routes/{__root,index}.tsx`, `src/routes/deployments/{index,$name,new}.tsx`,
+  `src/routes/{__root,_project}.tsx` (`_project` is the pathless layout that resolves the
+  project), `src/routes/_project/index.tsx`, `src/routes/_project/deployments/{index,$name,new}.tsx`,
   `src/features/overview/*`, `src/features/deployments/*`, `src/components/*`,
   `src/components/ui/*` (shadcn), `e2e/*.spec.ts`, `playwright.config.ts`,
   `.size-limit.json`.
 - `CLAUDE.md`: the Commands section gets the real commands.
 - `README.md`: a short "Run the console" section with a screenshot.
 - `docs/work/0001-web-console/plan.md`, `docs/work/README.md`: status updates.
+
+Added during the build (reconciled with the merged diff on 2026-12-14):
+
+- `.claude/skills/verify/`: the project verify skill from step 17 (scripts start the
+  mock and the console, drive Overview, Deployments and the Playground).
+- `docs/work/0001-web-console/evidence/`: Lighthouse, keyboard, accessibility,
+  verify-skill and fresh-clone records; `docs/images/console-overview.png` for the
+  README.
+- `api/mock/openapi-ts.config.ts`, `api/mock/.gitignore`: the mock generates its
+  types from the same contract with the same generator as `web`.
+- `api/mock/src/derive.ts`: workload rows, cluster totals and spend are derived on
+  read from one record per entity (review finding Q3).
+- `web/src/api/queries.ts`, `web/src/api/poll.ts`: the only query factories, with
+  the polling policy (review finding Q2).
+- `web/src/components/data-table.tsx`: the shared table shell (review finding Q5).
+- `web/e2e/support/`: an in-process mock harness that isolates state per spec.
+- `web/scripts/size-config.mjs` (writes the gitignored `.size-limit.json` from the
+  Vite manifest), `web/scripts/lighthouse.mjs`, `web/public/favicon.svg`,
+  `web/biome.json`.
+- `api/openapi.yaml` lists 9 operations: the dry run shares `createDeployment`.
+
+Follow-ups, not in this item: split `api/openapi.yaml` schemas into `$ref` files;
+give the dry run its own operation (removes the `Placement | Deployment` union in
+the form); a GPU pools endpoint (the form hardcodes two pools); one unexplained
+`keyboard.spec.ts` failure in a full run under load (24 of 24 in isolation).
 
 ## Order of work
 

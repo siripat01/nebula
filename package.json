@@ -1,0 +1,26 @@
+{
+  "name": "nebula",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n mock,web -c blue,magenta \"pnpm --filter @nebula/mock dev\" \"pnpm --filter @nebula/web dev\"",
+    "gen": "pnpm -r --if-present gen",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "biome check . && pnpm lint:api",
+    "test": "pnpm -r --if-present test",
+    "e2e": "pnpm -r --if-present e2e",
+    "build": "pnpm -r --if-present build",
+    "size": "pnpm -r --if-present size",
+    "lint:api": "redocly lint api/openapi.yaml"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@redocly/cli": "2.91.0",
+    "concurrently": "10.1.0",
+    "typescript": "5.9.3"
+  }
+}

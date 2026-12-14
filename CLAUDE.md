@@ -21,9 +21,18 @@ the next stage. No code without an accepted `plan.md`. Building uses
 
 ## Commands
 
-- Prototype screenshots: open `prototype/index.html` in a browser. It is
-  throwaway and uses mock data.
-- Add build, test and lint commands here as they come to exist.
+Run from the repo root. Node 22 with Corepack; the web app and the mock API are pnpm workspaces.
+
+- `corepack pnpm i`: install.
+- `pnpm dev`: mock API on :4010 and console on :5173. `NEBULA_MOCK_SCENARIO=healthy|empty|degraded|slow|errors pnpm dev` picks the data.
+- `pnpm gen`: regenerate the API client from `api/openapi.yaml`. Every other script runs it first.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`: Biome and Redocly, `tsc`, Vitest (includes the mock contract test).
+- `NEBULA_CONTRACT_BASE_URL=http://localhost:4010 pnpm --filter @nebula/mock test`: run the contract test against a server that is already running (in the scenario `NEBULA_MOCK_SCENARIO` names) instead of the in-process mock. The create cases write to it.
+- `pnpm e2e`: Playwright with axe, on private ports; needs `pnpm --filter @nebula/web exec playwright install chromium` once.
+- `pnpm build` then `pnpm size`: production build, then the 180 KB gzip budget for Overview's JavaScript.
+- `pnpm --filter @nebula/web perf`: Lighthouse (desktop) on `vite preview`.
+- `/verify`: drive the console in a real browser (`.claude/skills/verify/`).
+- Prototype screenshots: open `prototype/index.html` in a browser. It is throwaway.
 
 ## Conventions
 
