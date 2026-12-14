@@ -1,0 +1,109 @@
+/* Design tokens for the B + C direction (docs/work/0001-web-console/spec.md).
+   Raw values live in :root; @theme maps them to Tailwind utilities
+   (bg-canvas, text-ink, border-rule, ...). Light theme only: a dark theme is a
+   second set of these values. */
+:root {
+  --canvas: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #172330;
+  --rule: #dfe4ea;
+  --muted: #5b6876;
+  --gcp: #2f6fde;
+  --aws: #d9661f;
+  --ok: #2e7d68;
+  --ok-bg: #e6f2ee;
+  /* Text on --ok-bg: --ok itself is 4.3:1 there, under AA (hybrid.html uses this value in the map). */
+  --ok-text: #1f5c4c;
+  --warn: #9a6212;
+  --warn-bg: #fbf1e3;
+  --bad: #b42318;
+  --bad-bg: #fdecea;
+  --s1: #172330;
+  --s2: #56657a;
+  --s3: #9aa8b6;
+
+  /* Text and states on the ink sidebar (not in the spec table; from hybrid.html). */
+  --on-ink: #ffffff;
+  --on-ink-soft: #c9d3dd;
+  --on-ink-dim: #9fb0c0;
+  --on-ink-faint: #8fa1b3;
+  --on-ink-hover: rgb(255 255 255 / 0.1);
+  --focus: #2f6fde;
+
+  /* shadcn variables point at the tokens above; there is no second palette. */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--surface);
+  --secondary: var(--canvas);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --accent: var(--canvas);
+  --accent-foreground: var(--ink);
+  --destructive: var(--bad);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--focus);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-rule: var(--rule);
+  --color-muted: var(--muted);
+  --color-gcp: var(--gcp);
+  --color-aws: var(--aws);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-text: var(--ok-text);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --color-on-ink: var(--on-ink);
+  --color-on-ink-soft: var(--on-ink-soft);
+  --color-on-ink-dim: var(--on-ink-dim);
+  --color-on-ink-faint: var(--on-ink-faint);
+  --color-on-ink-hover: var(--on-ink-hover);
+  --color-focus: var(--focus);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* 6 px small controls, 8 px controls, 12 px panels. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+
+  --font-sans: "Red Hat Text Variable", system-ui, sans-serif;
+  --font-display: "Red Hat Display Variable", system-ui, sans-serif;
+}
+
+/* Tabular figures for every number column. */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
