@@ -35,8 +35,7 @@ echo "$!" >>"$RUN_DIR/pids"
 echo "$SCENARIO" >"$RUN_DIR/scenario"
 
 for _ in $(seq 1 150); do
-  proxied="$(http_status "http://localhost:$WEB_PORT/api/v1/projects")"
-  if [ "$(http_status "http://localhost:$WEB_PORT/")" = "200" ] && { [ "$proxied" = "200" ] || [ "$proxied" = "503" ]; }; then
+  if [ "$(http_status "http://localhost:$WEB_PORT/")" = "200" ] && answers_ok_or_problem "http://localhost:$WEB_PORT/api/v1/projects"; then
     echo "Ready: console http://localhost:$WEB_PORT  mock http://localhost:$MOCK_PORT  scenario $SCENARIO"
     exit 0
   fi
