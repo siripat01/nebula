@@ -82,6 +82,28 @@ test.describe("healthy", () => {
     await expect(page.getByRole("button", { name: "Create deployment" })).toBeEnabled();
   });
 
+  test("editing while the dry run is pending leaves the preview out of date", async ({ page }) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/deployments?dryRun=true", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(NEW);
+    await fill(page, "race-bot");
+    await preview(page).click();
+    await expect(page.getByRole("button", { name: "Checking placement" })).toBeDisabled();
+
+    await page.getByLabel("GPU pool").selectOption("l4-spot");
+    release();
+
+    await expect(placement(page)).toContainText("$0.71/h");
+    await expect(page.getByText("The form changed since this preview")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create deployment" })).toBeDisabled();
+  });
+
   test("a name that is taken shows the problem inline", async ({ page }) => {
     await page.goto(NEW);
     await fill(page, "support-bot");

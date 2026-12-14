@@ -54,12 +54,14 @@ export function NewDeploymentForm({ project }: { project: string }) {
 
   function runPreview(values: FormValues) {
     create.reset();
+    // Taken now, not when the answer arrives: edits made while the dry run is pending make it stale.
+    const fingerprint = JSON.stringify(getValues());
     dryRun.mutate(
       { path: { project }, query: { dryRun: true }, body: toSpec(values) },
       {
         onSuccess: (data) => {
           if (isPlacement(data)) {
-            setPreview({ placement: data, fingerprint: JSON.stringify(getValues()) });
+            setPreview({ placement: data, fingerprint });
           }
         },
         onError: fail,
