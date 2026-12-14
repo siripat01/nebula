@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "gen": "openapi-ts",
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
-    "test": "vitest run",
+    "dev": "pnpm gen && tsx watch src/index.ts",
+    "start": "pnpm gen && tsx src/index.ts",
+    "test": "pnpm gen && vitest run",
     "typecheck": "pnpm gen && tsc -p tsconfig.json"
   },
   "dependencies": {

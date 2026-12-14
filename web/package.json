@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "dev": "pnpm gen && vite",
+    "build": "pnpm gen && tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "gen": "openapi-ts",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "e2e": "playwright test"
+    "typecheck": "pnpm gen && tsc -p tsconfig.json",
+    "test": "pnpm gen && vitest run",
+    "e2e": "pnpm gen && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-display": "5.3.1",

@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm -r --if-present dev",
+    "dev": "concurrently -k -n mock,web -c blue,magenta \"pnpm --filter @nebula/mock dev\" \"pnpm --filter @nebula/web dev\"",
     "gen": "pnpm -r --if-present gen",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "biome check . && pnpm lint:api",
@@ -20,6 +20,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@redocly/cli": "2.91.0",
+    "concurrently": "10.1.0",
     "typescript": "5.9.3"
   }
 }
