@@ -22,3 +22,5 @@ web/src/api/gen/
 playwright-report/
 test-results/
 web/.size-limit.json
+.verify-run/
+.verify-evidence/
