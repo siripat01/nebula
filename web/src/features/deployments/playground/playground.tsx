@@ -40,6 +40,25 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
   const blocked = unavailableReason(deployment);
   const streaming = state.kind === "streaming";
 
+  // Send and Stop are different elements, so swapping them would drop keyboard focus to the page.
+  // When the action button had focus, the new one takes it.
+  const actions = useRef<HTMLDivElement>(null);
+  const actionHadFocus = useRef(false);
+  const trackFocus = {
+    onFocus: () => {
+      actionHadFocus.current = true;
+    },
+    onBlur: () => {
+      actionHadFocus.current = false;
+    },
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `streaming` is the swap this effect follows
+  useEffect(() => {
+    if (actionHadFocus.current && document.activeElement === document.body) {
+      actions.current?.querySelector("button")?.focus();
+    }
+  }, [streaming]);
+
   async function send() {
     const content = prompt.trim();
     if (!content || streaming || blocked) return;
@@ -109,16 +128,21 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
           }}
           className="mt-1.5 block w-full resize-y rounded-md border border-input bg-surface px-3 py-2 text-sm disabled:opacity-60"
         />
-        <div className="mt-3 flex items-center gap-3">
+        <div ref={actions} className="mt-3 flex items-center gap-3">
           {streaming ? (
             // A separate key makes Stop its own element. If React reused the Send button, the click that
             // stops the reply would turn it back into a submit button before the browser's default
             // action ran, and the form would send the prompt again.
-            <Button key="stop" type="button" variant="outline" onClick={stop}>
+            <Button key="stop" type="button" variant="outline" onClick={stop} {...trackFocus}>
               Stop
             </Button>
           ) : (
-            <Button key="send" type="submit" disabled={Boolean(blocked) || prompt.trim() === ""}>
+            <Button
+              key="send"
+              type="submit"
+              disabled={Boolean(blocked) || prompt.trim() === ""}
+              {...trackFocus}
+            >
               Send
             </Button>
           )}

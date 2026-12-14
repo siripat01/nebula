@@ -28,7 +28,6 @@ export function ChartContainer({ config, className, children, label }: ChartCont
       className={cn(
         "h-[180px] w-full text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted",
         "[&_.recharts-cartesian-grid_line]:stroke-rule",
-        "[&_.recharts-surface]:outline-hidden",
         className,
       )}
     >

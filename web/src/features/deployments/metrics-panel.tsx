@@ -70,7 +70,7 @@ function SeriesChart({ series, spec, color, target }: SeriesChartProps) {
       className="rounded-lg border border-rule bg-surface px-4 pt-3.5 pb-3"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-display text-base font-semibold">{spec.title}</h3>
+        <h2 className="font-display text-base font-semibold">{spec.title}</h2>
         <p className="tnum font-display text-xl font-semibold">
           {latest ? spec.format(latest.value) : "–"}
           <span className="sr-only"> now</span>

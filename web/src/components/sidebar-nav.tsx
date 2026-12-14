@@ -52,7 +52,7 @@ function InfoRow({ label, count }: { label: string; count: number | undefined })
 export function SidebarNav() {
   const counts = useNavCounts(useProject());
   return (
-    <aside className="sticky top-0 flex h-screen flex-col bg-ink px-3.5 py-5 text-on-ink-soft">
+    <aside className="flex flex-col md:sticky md:top-0 md:h-screen bg-ink px-3.5 py-5 text-on-ink-soft">
       <div className="mx-2.5 mb-6 font-display text-lg font-bold text-on-ink">nebula</div>
       <nav aria-label="Main">
         <ul className="flex flex-col gap-0.5">

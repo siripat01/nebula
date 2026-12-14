@@ -9,6 +9,7 @@ import {
 import type { Cluster, Workload } from "@/api/gen/types.gen";
 import { BurnRate } from "@/components/burn-rate";
 import { CloudBadge } from "@/components/cloud-badge";
+import { ScrollRegion } from "@/components/scroll-region";
 import { StatusPill } from "@/components/status-pill";
 import { gpuSummary } from "./live-workloads";
 
@@ -62,33 +63,35 @@ export function RunningTable({ workloads, clusters }: RunningTableProps) {
   const table = useTable({ features, columns, data: workloads, initialState });
 
   return (
-    <table aria-labelledby="running-title" className="tnum mt-2 w-full border-collapse text-sm">
-      <thead>
-        {table.getHeaderGroups().map((group) => (
-          <tr key={group.id}>
-            {group.headers.map((header) => (
-              <th
-                key={header.id}
-                scope="col"
-                className={header.column.id === "usdPerHour" ? `${HEAD} text-right` : HEAD}
-              >
-                <table.FlexRender header={header} />
-              </th>
-            ))}
-          </tr>
-        ))}
-      </thead>
-      <tbody>
-        {table.getRowModel().rows.map((row) => (
-          <tr key={row.id} className="border-b border-rule last:border-b-0">
-            {row.getAllCells().map((cell) => (
-              <td key={cell.id} className="px-2.5 py-[11px] whitespace-nowrap">
-                <table.FlexRender cell={cell} />
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ScrollRegion label="Running now, scrollable">
+      <table aria-labelledby="running-title" className="tnum mt-2 w-full border-collapse text-sm">
+        <thead>
+          {table.getHeaderGroups().map((group) => (
+            <tr key={group.id}>
+              {group.headers.map((header) => (
+                <th
+                  key={header.id}
+                  scope="col"
+                  className={header.column.id === "usdPerHour" ? `${HEAD} text-right` : HEAD}
+                >
+                  <table.FlexRender header={header} />
+                </th>
+              ))}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id} className="border-b border-rule last:border-b-0">
+              {row.getAllCells().map((cell) => (
+                <td key={cell.id} className="px-2.5 py-[11px] whitespace-nowrap">
+                  <table.FlexRender cell={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollRegion>
   );
 }
