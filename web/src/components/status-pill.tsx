@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
-import type { DeploymentPhase, WorkloadPhase } from "@/api/gen/types.gen";
-import { phaseTone, type Tone } from "@/lib/registries";
+import { type DisplayPhase, phaseTone, type Tone } from "@/lib/registries";
 import { cn } from "@/lib/utils";
 
 const toneClass: Record<Tone, string> = {
   ok: "bg-ok-bg text-ok-text",
   warn: "bg-warn-bg text-warn",
   bad: "bg-bad-bg text-bad",
-  neutral: "bg-rule text-muted",
+  neutral: "bg-canvas text-muted ring-1 ring-inset ring-rule",
 };
 
 interface StatusPillProps {
-  phase: WorkloadPhase | DeploymentPhase;
+  phase: DisplayPhase;
   /** Replaces the phase label, for example the status message "Step 1,840 of 3,000". */
   children?: ReactNode;
 }

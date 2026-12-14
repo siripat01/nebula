@@ -16,7 +16,7 @@ import type { Deployment } from "@/api/gen/types.gen";
 import { BurnRate } from "@/components/burn-rate";
 import { CloudBadge } from "@/components/cloud-badge";
 import { StatusPill } from "@/components/status-pill";
-import { clouds } from "@/lib/registries";
+import { clouds, deploymentPhase } from "@/lib/registries";
 import { isSortKey, type SortKey } from "./search";
 
 /** Above this many rows only the ones in view are rendered. */
@@ -104,7 +104,7 @@ function Cell({
         </span>
       );
     case "status":
-      return <StatusPill phase={deployment.status.phase} />;
+      return <StatusPill phase={deploymentPhase(deployment)} />;
     case "rps":
       return <span>{deployment.metrics.requestsPerSecond}</span>;
     case "ttft": {

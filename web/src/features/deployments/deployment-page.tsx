@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toProblem } from "@/lib/problem";
 import { useProject } from "@/lib/project";
+import { deploymentPhase } from "@/lib/registries";
 import { livePolling } from "@/query";
 import { loadMetricsPanel } from "./metric-queries";
 import { Playground } from "./playground/playground";
@@ -66,7 +67,7 @@ function DeploymentBody({ project, name }: { project: string; name: string }) {
       <PageHeader
         title={deployment.name}
         subtitle={deployment.status.message}
-        action={<StatusPill phase={deployment.status.phase} />}
+        action={<StatusPill phase={deploymentPhase(deployment)} />}
       />
       <TabNav current={tab} />
       <div className="mt-5">

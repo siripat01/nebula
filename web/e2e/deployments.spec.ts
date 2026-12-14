@@ -39,6 +39,10 @@ test.describe("healthy", () => {
     await expect(bot).toContainText("312 ms");
     await expect(bot).toContainText("$0.80/h");
     await expect(page.getByRole("status")).toHaveText("2 deployments");
+
+    const parked = table.getByRole("row", { name: /nightly-summarizer/ });
+    await expect(parked).toContainText("Scaled to zero");
+    await expect(parked).not.toContainText("Ready");
   });
 
   test("sorts by a column and keeps the order after a reload", async ({ page }) => {
