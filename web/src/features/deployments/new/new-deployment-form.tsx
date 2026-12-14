@@ -15,7 +15,15 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { toProblem } from "@/lib/problem";
 import { Field } from "./field";
-import { defaultValues, type FormValues, formSchema, POOLS, TIERS, toSpec } from "./form-schema";
+import {
+  defaultValues,
+  type FormValues,
+  formSchema,
+  POOLS,
+  TIER_OPTIONS,
+  TIERS,
+  toSpec,
+} from "./form-schema";
 import { PlacementPreview } from "./placement-preview";
 
 interface Preview {
@@ -142,7 +150,7 @@ export function NewDeploymentForm({ project }: { project: string }) {
         <Field label="Tier" hint={TIERS[tier].hint}>
           {({ id, describedBy }) => (
             <NativeSelect id={id} aria-describedby={describedBy} {...register("tier")}>
-              {Object.entries(TIERS).map(([value, { label }]) => (
+              {TIER_OPTIONS.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
                 </option>

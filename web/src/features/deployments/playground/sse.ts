@@ -1,4 +1,3 @@
-import * as z from "zod/mini";
 import type {
   ChatDelta,
   ChatDeploymentData,
@@ -6,17 +5,11 @@ import type {
   ChatRequest,
   Problem,
 } from "@/api/gen/types.gen";
+import { zChatDelta, zChatDone } from "@/api/gen/zod.gen";
 import { ProblemError, toProblem } from "@/lib/problem";
 
 /** One parsed reply event. `ChatDelta` and `ChatDone` are the contract's types for the event data. */
 export type ChatEvent = ({ kind: "delta" } & ChatDelta) | { kind: "done"; stats: ChatDone };
-
-const deltaSchema = z.object({ text: z.string() });
-const doneSchema = z.object({
-  ttftMs: z.number(),
-  tokensPerSecond: z.number(),
-  outputTokens: z.number(),
-});
 
 interface SseFrame {
   event: string;
@@ -80,11 +73,11 @@ export function parseChatEvent(frame: SseFrame): ChatEvent | undefined {
     throw badReply(`The ${frame.event} event did not contain JSON.`);
   }
   if (frame.event === "delta") {
-    const parsed = deltaSchema.safeParse(json);
+    const parsed = zChatDelta.safeParse(json);
     if (!parsed.success) throw badReply("A delta event did not have text.");
     return { kind: "delta", text: parsed.data.text };
   }
-  const parsed = doneSchema.safeParse(json);
+  const parsed = zChatDone.safeParse(json);
   if (!parsed.success) throw badReply("The done event did not have timing numbers.");
   return { kind: "done", stats: parsed.data };
 }

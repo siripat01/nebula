@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { zDeploymentSpec } from "@/api/gen/zod.gen";
 import { defaultValues, type FormValues, formSchema, toSpec } from "./form-schema";
 
 const valid: FormValues = { ...defaultValues, name: "faq-bot" };
@@ -55,6 +56,20 @@ describe("the new deployment form", () => {
     expect(messages({ minReplicas: 3, maxReplicas: 2 })).toEqual([
       { field: "maxReplicas", message: "Maximum replicas must be at least the minimum" },
     ]);
+  });
+
+  it("reports a bad name and the replica range together", () => {
+    expect(
+      messages({ name: "Bad_Name", minReplicas: 3, maxReplicas: 2 }).map((m) => m.field),
+    ).toEqual(["name", "maxReplicas"]);
+  });
+
+  it("only builds specs the contract accepts", () => {
+    for (const tier of ["interactive", "batch"] as const) {
+      const spec = toSpec({ ...valid, tier, minReplicas: 0, maxReplicas: 1 });
+      expect(zDeploymentSpec.safeParse(spec).success).toBe(true);
+    }
+    expect(messages({ tier: "burst" })).toHaveLength(1);
   });
 
   it("builds the contract's spec from the fields", () => {

@@ -1,13 +1,6 @@
-import * as z from "zod/mini";
 import { client } from "@/api/gen/client.gen";
 import type { Problem } from "@/api/gen/types.gen";
-
-const problemSchema = z.object({
-  type: z.string(),
-  title: z.string(),
-  status: z.number(),
-  detail: z.string(),
-});
+import { zProblem } from "@/api/gen/zod.gen";
 
 /** Thrown by every API call that does not return 2xx. */
 export class ProblemError extends Error {
@@ -30,7 +23,7 @@ const UNREACHABLE: Problem = {
 /** Turns whatever the client threw (problem+json body, text, network error) into a Problem. */
 export function toProblem(thrown: unknown, response?: Response): Problem {
   if (thrown instanceof ProblemError) return thrown.problem;
-  const parsed = problemSchema.safeParse(thrown);
+  const parsed = zProblem.safeParse(thrown);
   if (parsed.success) return parsed.data;
   if (response) {
     return {

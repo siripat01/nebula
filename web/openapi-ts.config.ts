@@ -8,5 +8,6 @@ export default defineConfig({
     "@hey-api/client-fetch",
     "@hey-api/sdk",
     "@tanstack/react-query",
+    { name: "zod", compatibilityVersion: "mini", requests: false, responses: false },
   ],
 });
