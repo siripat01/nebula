@@ -1,10 +1,10 @@
-import type { Cluster, Deployment, SpendSummary, Workload } from "../gen";
-import type { ProjectState, Store } from "../store";
+import type { Deployment } from "../gen";
+import type { ClusterRecord, Ledger, OwnedWorkload, ProjectState, Store } from "../store";
 import type { Scenario } from "./types";
 
 const HOST = "https://api.nebula.example.com";
 
-function clusters(now: number): Cluster[] {
+function clusters(now: number): ClusterRecord[] {
   const ago = (seconds: number) => new Date(now - seconds * 1000).toISOString();
   return [
     {
@@ -12,8 +12,7 @@ function clusters(now: number): Cluster[] {
       cloud: "gcp",
       region: "us-central1",
       role: "hub",
-      gpus: { total: 0, busy: 0, type: "L4" },
-      usdPerHour: 0,
+      gpus: { total: 0, type: "L4" },
       queue: { waiting: 0 },
       connected: true,
       lastSeen: ago(0),
@@ -23,8 +22,7 @@ function clusters(now: number): Cluster[] {
       cloud: "gcp",
       region: "us-central1",
       role: "spoke",
-      gpus: { total: 12, busy: 8, type: "L4" },
-      usdPerHour: 2.67,
+      gpus: { total: 12, type: "L4" },
       queue: { waiting: 1, reason: "waiting for a spot L4" },
       connected: true,
       lastSeen: ago(0),
@@ -34,8 +32,7 @@ function clusters(now: number): Cluster[] {
       cloud: "aws",
       region: "us-east-1",
       role: "spoke",
-      gpus: { total: 8, busy: 3, type: "L4" },
-      usdPerHour: 1.45,
+      gpus: { total: 8, type: "L4" },
       queue: { waiting: 0 },
       connected: true,
       lastSeen: ago(2),
@@ -43,14 +40,15 @@ function clusters(now: number): Cluster[] {
   ];
 }
 
-const workloads = (): Workload[] => [
+/** Prices are set so the cluster and spend figures the console is specified against come out. */
+const workloads = (): OwnedWorkload[] => [
   {
     kind: "TrainingRun",
     name: "qwen-support-lora",
     cluster: "gke-spoke-us-central1",
     gpus: { count: 2, type: "L4", capacity: "spot" },
     status: { phase: "Running", message: "Step 1,840 of 3,000" },
-    usdPerHour: 1.06,
+    usdPerHour: 1.25,
   },
   {
     kind: "TrainingRun",
@@ -58,15 +56,7 @@ const workloads = (): Workload[] => [
     cluster: "eks-spoke-us-east-1",
     gpus: { count: 2, type: "L4", capacity: "spot" },
     status: { phase: "Running", message: "Running" },
-    usdPerHour: 0.84,
-  },
-  {
-    kind: "ModelDeployment",
-    name: "support-bot",
-    cluster: "eks-spoke-us-east-1",
-    gpus: { count: 1, type: "L4", capacity: "on-demand" },
-    status: { phase: "Running", message: "Serving 14 req/s" },
-    usdPerHour: 0.8,
+    usdPerHour: 0.65,
   },
   {
     kind: "Workspace",
@@ -74,15 +64,7 @@ const workloads = (): Workload[] => [
     cluster: "gke-spoke-us-central1",
     gpus: { count: 1, type: "L4", capacity: "on-demand" },
     status: { phase: "Idle", message: "Idle 38 min, stops in 22" },
-    usdPerHour: 0.71,
-  },
-  {
-    kind: "ModelDeployment",
-    name: "nightly-summarizer",
-    cluster: "gke-spoke-us-central1",
-    gpus: { count: 0, type: "L4", capacity: "spot" },
-    status: { phase: "Idle", message: "Scaled to zero" },
-    usdPerHour: 0,
+    usdPerHour: 0.62,
   },
 ];
 
@@ -119,44 +101,25 @@ const deployments = (): Deployment[] => [
   },
 ];
 
-export const zeroSpend = (monthBudgetUsd: number): SpendSummary => ({
-  usdPerHour: 0,
-  byCategory: [
-    { category: "training", usdPerHour: 0 },
-    { category: "inference", usdPerHour: 0 },
-    { category: "workspaces", usdPerHour: 0 },
-    { category: "idle", usdPerHour: 0 },
-  ],
-  todayUsd: 0,
-  monthToDateUsd: 0,
-  monthBudgetUsd,
-  monthForecastUsd: 0,
-});
+export const NO_HISTORY: Ledger = { todayUsd: 0, monthToDateUsd: 0, monthForecastUsd: 0 };
 
 export function seedHealthy(now = Date.now()): Store {
   const supportAssistant: ProjectState = {
     project: { name: "support-assistant", monthlyBudgetUsd: 1000 },
     workloads: workloads(),
     deployments: deployments(),
-    spend: {
-      usdPerHour: 4.12,
-      byCategory: [
-        { category: "training", usdPerHour: 1.9 },
-        { category: "inference", usdPerHour: 1.28 },
-        { category: "workspaces", usdPerHour: 0.62 },
-        { category: "idle", usdPerHour: 0.32 },
-      ],
-      todayUsd: 61.4,
-      monthToDateUsd: 412,
-      monthBudgetUsd: 1000,
-      monthForecastUsd: 880,
-    },
+    held: [
+      { cluster: "gke-spoke-us-central1", category: "inference", gpus: 3, usdPerHour: 0.48 },
+      { cluster: "gke-spoke-us-central1", category: "idle", gpus: 2, usdPerHour: 0.32 },
+    ],
+    ledger: { todayUsd: 61.4, monthToDateUsd: 412, monthForecastUsd: 880 },
   };
   const researchSandbox: ProjectState = {
     project: { name: "research-sandbox", monthlyBudgetUsd: 300 },
     workloads: [],
     deployments: [],
-    spend: zeroSpend(300),
+    held: [],
+    ledger: NO_HISTORY,
   };
   return {
     clusters: clusters(now),

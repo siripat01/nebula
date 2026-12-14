@@ -25,6 +25,7 @@ function seedDegraded(): Store {
     bot.status = { phase: "Failed", message: "Spoke eks-spoke-us-east-1 is disconnected" };
     bot.metrics = { requestsPerSecond: 0, ttftP95Ms: 0, tokensPerSecond: 0 };
   }
+  // A deployment's workload row follows its status; the other workloads on the spoke fail here.
   for (const w of state.workloads) {
     if (w.cluster === "eks-spoke-us-east-1") {
       w.status = { phase: "Failed", message: "Spoke eks-spoke-us-east-1 is disconnected" };

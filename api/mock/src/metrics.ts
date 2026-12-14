@@ -1,5 +1,6 @@
 import type { Deployment, Metric, MetricSeries } from "./gen";
 import { fnv1a, unitNoise } from "./hash";
+import { round2 } from "./round";
 
 export const STEP_SECONDS = 60;
 
@@ -14,8 +15,6 @@ const SHAPES: Record<Metric, Shape> = {
   requests_per_second: { base: (d) => d.metrics.requestsPerSecond, noise: 0.15 },
   replicas: { base: (d) => d.replicas.ready, noise: 0 },
 };
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * A deterministic series around the deployment's latest values: the value at a given

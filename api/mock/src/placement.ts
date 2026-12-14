@@ -1,7 +1,7 @@
 import type { Cluster, DeploymentSpec, Placement, PlacementCandidate } from "./gen";
-import { gpusNeeded, POOL_USD_PER_GPU_HOUR, round4 } from "./store";
+import { round2, round4 } from "./round";
+import { gpusNeeded, POOL_USD_PER_GPU_HOUR } from "./store";
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const QUEUE_WAIT_SECONDS = 600;
 
 function candidateFor(cluster: Cluster, spec: DeploymentSpec): PlacementCandidate {

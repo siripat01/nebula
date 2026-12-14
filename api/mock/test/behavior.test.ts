@@ -8,6 +8,7 @@ import type {
   MetricSeries,
   Placement,
   Problem,
+  SpendSummary,
 } from "../src/gen";
 import { scenarios } from "../src/scenarios";
 import { API, appFor, get, newDeployment, PROJECT, post } from "./helpers";
@@ -51,7 +52,7 @@ describe("workloads", () => {
   it("filters by phase and sorts by cost, descending", async () => {
     const res = await get(appFor("healthy"), `${PROJECT}/workloads?phase=Running&sort=-usdPerHour`);
     const rows = await items<{ name: string; usdPerHour: number; status: { phase: string } }>(res);
-    expect(rows.map((r) => r.name)).toEqual(["qwen-support-lora", "eval-sweep-3", "support-bot"]);
+    expect(rows.map((r) => r.name)).toEqual(["qwen-support-lora", "support-bot", "eval-sweep-3"]);
     expect(rows.every((r) => r.status.phase === "Running")).toBe(true);
   });
 
@@ -178,6 +179,94 @@ describe("creating a deployment", () => {
     }
     const notJson = await app.request(`${PROJECT}/deployments`, { method: "POST", body: "{" });
     expect(notJson.status).toBe(400);
+  });
+});
+
+describe("what creating a deployment changes", () => {
+  const spend = async (app: Hono) =>
+    (await (await get(app, `${PROJECT}/spend/summary`)).json()) as SpendSummary;
+  const inference = (s: SpendSummary) =>
+    s.byCategory.find((c) => c.category === "inference")?.usdPerHour;
+  const workloadRows = async (app: Hono) =>
+    items<{ name: string; kind: string; gpus: { count: number }; usdPerHour: number }>(
+      await get(app, `${PROJECT}/workloads`),
+    );
+
+  it("seeds figures that add up: clusters, categories and the total agree", async () => {
+    const app = appFor("healthy");
+    const byName = Object.fromEntries((await clusters(app)).map((c) => [c.name, c]));
+    expect(byName["gke-spoke-us-central1"]).toMatchObject({ gpus: { busy: 8 }, usdPerHour: 2.67 });
+    expect(byName["eks-spoke-us-east-1"]).toMatchObject({ gpus: { busy: 3 }, usdPerHour: 1.45 });
+
+    const summary = await spend(app);
+    expect(summary.usdPerHour).toBe(4.12);
+    expect(Object.fromEntries(summary.byCategory.map((c) => [c.category, c.usdPerHour]))).toEqual({
+      training: 1.9,
+      inference: 1.28,
+      workspaces: 0.62,
+      idle: 0.32,
+    });
+    const clusterTotal = (await clusters(app)).reduce((n, c) => n + c.usdPerHour, 0);
+    expect(summary.usdPerHour).toBeCloseTo(clusterTotal, 4);
+  });
+
+  it("raises the cluster's busy GPUs and cost and the spend by the same amount", async () => {
+    const app = appFor("healthy");
+    const before = await spend(app);
+    const gkeBefore = (await clusters(app)).find((c) => c.name === "gke-spoke-us-central1");
+
+    await post(
+      app,
+      `${PROJECT}/deployments`,
+      newDeployment("grow", { replicas: { min: 2, max: 2 } }),
+    );
+
+    const gke = (await clusters(app)).find((c) => c.name === "gke-spoke-us-central1");
+    expect(gke?.gpus.busy).toBe((gkeBefore?.gpus.busy ?? 0) + 2);
+    expect(gke?.usdPerHour).toBeCloseTo((gkeBefore?.usdPerHour ?? 0) + 1.42, 4);
+    const after = await spend(app);
+    expect(after.usdPerHour).toBeCloseTo(before.usdPerHour + 1.42, 4);
+    expect(inference(after)).toBeCloseTo((inference(before) ?? 0) + 1.42, 4);
+  });
+
+  it("keeps a deployment's workload row in step with the deployment", async () => {
+    const waiting: (() => void)[] = [];
+    const app = appFor("healthy", () => new Promise<void>((resolve) => waiting.push(resolve)));
+    await post(app, `${PROJECT}/deployments`, newDeployment("twin"));
+    const row = async () => (await workloadRows(app)).find((r) => r.name === "twin");
+
+    expect(await row()).toMatchObject({ kind: "ModelDeployment", gpus: { count: 1 } });
+    for (const release of waiting) release();
+    await Promise.resolve();
+
+    const deployment = (await (await get(app, `${PROJECT}/deployments/twin`)).json()) as Deployment;
+    expect(await row()).toMatchObject({
+      gpus: { count: deployment.replicas.ready },
+      usdPerHour: deployment.usdPerHour,
+      status: { phase: "Running" },
+    });
+  });
+
+  it("shows a failed deployment's workload as Failed with the same message", async () => {
+    const app = appFor("degraded");
+    const bot = (await (await get(app, `${PROJECT}/deployments/support-bot`)).json()) as Deployment;
+    const rows = await items<{ name: string; status: { phase: string; message: string } }>(
+      await get(app, `${PROJECT}/workloads?phase=Failed`),
+    );
+    expect(rows.find((r) => r.name === "support-bot")?.status).toEqual({
+      phase: "Failed",
+      message: bot.status.message,
+    });
+  });
+
+  it("does not count a queued training run as holding GPUs", async () => {
+    const app = appFor("degraded");
+    const queued = await items<{ name: string }>(
+      await get(app, `${PROJECT}/workloads?phase=Pending`),
+    );
+    expect(queued.map((w) => w.name)).toContain("qwen-support-lora-v2");
+    const gke = (await clusters(app)).find((c) => c.name === "gke-spoke-us-central1");
+    expect(gke?.gpus.busy).toBe(8);
   });
 });
 

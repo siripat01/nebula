@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { parseBody } from "../body";
 import type { Deps } from "../deps";
+import { clusterOf } from "../derive";
 import type {
   Deployment,
   DeploymentList,
@@ -47,7 +48,10 @@ export const deploymentRoutes = ({ store, sleep, now }: Deps) =>
       if (state.deployments.some((d) => d.name === spec.name)) {
         throw conflict(`Deployment '${spec.name}' already exists in project '${projectName}'.`);
       }
-      const placement = placeDeployment(store.clusters, spec);
+      const placement = placeDeployment(
+        store.clusters.map((c) => clusterOf(store, c)),
+        spec,
+      );
       if (!placement) {
         throw unavailable(`No connected spoke has free GPUs for pool '${spec.pool}'.`);
       }
