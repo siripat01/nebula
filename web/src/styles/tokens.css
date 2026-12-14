@@ -12,6 +12,8 @@
   --aws: #d9661f;
   --ok: #2e7d68;
   --ok-bg: #e6f2ee;
+  /* Text on --ok-bg: --ok itself is 4.3:1 there, under AA (hybrid.html uses this value in the map). */
+  --ok-text: #1f5c4c;
   --warn: #9a6212;
   --warn-bg: #fbf1e3;
   --bad: #b42318;
@@ -58,6 +60,7 @@
   --color-aws: var(--aws);
   --color-ok: var(--ok);
   --color-ok-bg: var(--ok-bg);
+  --color-ok-text: var(--ok-text);
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
   --color-bad: var(--bad);

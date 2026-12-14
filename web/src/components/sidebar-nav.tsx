@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { useProject } from "@/lib/project";
-import { type NavCounts, useNavCounts } from "@/lib/use-nav-counts";
+import { useNavCounts } from "@/lib/use-nav-counts";
 import { cn } from "@/lib/utils";
 
 const ROW = "flex items-center justify-between rounded-sm px-2.5 py-2 text-sm";
@@ -50,7 +50,7 @@ function InfoRow({ label, count }: { label: string; count: number | undefined })
 }
 
 export function SidebarNav() {
-  const counts: NavCounts = useNavCounts(useProject());
+  const counts = useNavCounts(useProject());
   return (
     <aside className="sticky top-0 flex h-screen flex-col bg-ink px-3.5 py-5 text-on-ink-soft">
       <div className="mx-2.5 mb-6 font-display text-lg font-bold text-on-ink">nebula</div>
