@@ -44,7 +44,7 @@ export const formSchema = z
     ),
     model: z.string().check(z.trim(), z.minLength(1, "Enter the model to serve")),
     tier: spec.tier,
-    pool: z.enum(["l4-ondemand", "l4-spot"]),
+    pool: z.enum(POOLS.map((p) => p.value)),
     minReplicas: z
       .int("Minimum replicas must be a whole number")
       .check(
