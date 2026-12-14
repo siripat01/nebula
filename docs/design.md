@@ -172,7 +172,7 @@ Approved or denied in the web UI. The original request runs only after approval.
 ## 5. Architecture
 
 ```
-            Web UI (Next.js)      CLI (Go)       MCP server (Go)
+            Web UI (TanStack)     CLI (Go)       MCP server (Go)
                     \               |               /
                      └──────────────┼──────────────┘
                                     ▼
@@ -225,7 +225,7 @@ Approved or denied in the web UI. The original request runs only after approval.
 | Deployment controller | Owned (Go) | Renders KServe resources, weight cache, rollout |
 | Cost service | Owned (Go) + OpenCost | Allocates cloud bills to projects and workloads |
 | MCP server | Owned (Go) | Agent tools on top of the API |
-| Web UI | Owned (Next.js) | Client of the API |
+| Web UI | Owned (Vite + TanStack SPA) | Client of the API |
 | Kueue / MultiKueue | Reused | Admission, quotas, fair share, multi-cluster dispatch |
 | Trainer v2 / JobSet | Reused | Running training pods |
 | KServe, vLLM, inference gateway | Reused | Serving, routing, autoscaling hooks |
@@ -477,7 +477,7 @@ Each becomes a file in `docs/adr/`. All are **proposed** until the related miles
 | ADR | Decision | Main reason |
 |---|---|---|
 | 001 | Go for API, controllers, CLI and MCP server | Kubernetes ecosystem, controller-runtime |
-| 002 | Next.js for the web UI, as a pure API client | Fast to build; no logic outside the API |
+| 002 | TanStack single-page app for the web UI, as a pure API client | No UI server; loaders prefetch in parallel; no logic outside the API |
 | 003 | Hub-and-spoke with pull-based spokes | Private spoke APIs; hub outage does not stop workloads |
 | 004 | Kueue + MultiKueue over Volcano | Upstream SIG project, multi-cluster support |
 | 005 | Placement as a Kueue extension, not a custom scheduler | Reuse admission and fairness; own only cost logic |
@@ -490,6 +490,7 @@ Each becomes a file in `docs/adr/`. All are **proposed** until the related miles
 | 012 | VictoriaMetrics on the hub | Cheap multi-cluster metrics with long retention |
 | 013 | CRDs for intent, Postgres for audit, cost and history | Keep etcd small; query history with SQL |
 | 014 | MCP tools at intent level with dry-run, budgets and approval | Bounded blast radius for agents |
+| 015 | OpenAPI contract first, with a mock server | UI, CLI and MCP work before the Go API exists; one source of truth |
 
 ## 14. Open questions
 

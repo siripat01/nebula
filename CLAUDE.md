@@ -27,7 +27,8 @@ the next stage. No code without an accepted `plan.md`. Building uses
 
 ## Conventions
 
-- Go for API, controllers, CLI and MCP server; Next.js for the web UI.
+- Go for API, controllers, CLI and MCP server; the web UI is a Vite + TanStack
+  single-page app (ADR 0002). `api/openapi.yaml` is the API source of truth (ADR 0015).
 - Kubernetes CRDs hold intent; Postgres holds audit, cost and history.
 - Decisions go in `docs/adr/NNNN-title.md`.
 - Never create or change cloud resources (`make up`, `tofu apply`, `kubectl apply`
