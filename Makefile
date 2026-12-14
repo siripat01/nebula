@@ -1,7 +1,7 @@
 VERSION := $(shell git describe --tags --always --dirty)
 LDFLAGS := -X main.version=$(VERSION)
 
-.PHONY: build test lint tidy
+.PHONY: build test lint tidy gen
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/ ./cmd/...
@@ -16,3 +16,6 @@ lint:
 
 tidy:
 	go mod tidy
+
+gen:
+	go generate ./...
