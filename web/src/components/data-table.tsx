@@ -20,16 +20,14 @@ export interface ColumnLayout {
   align?: "right";
 }
 
-const features = tableFeatures({
+/** Every table in the console uses these features, so a column helper and `DataTable` agree on types. */
+export const dataTableFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   columnMeta: {} as ColumnLayout,
 });
 
-export type DataTableFeatures = typeof features;
-
-/** Every table in the console uses these features, so a column helper and `DataTable` agree on types. */
-export const dataTableFeatures = features;
+export type DataTableFeatures = typeof dataTableFeatures;
 export const columnHelperFor = <TData extends RowData>() =>
   createColumnHelper<DataTableFeatures, TData>();
 
