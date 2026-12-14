@@ -10,14 +10,16 @@
     "dev": "pnpm -r --if-present dev",
     "gen": "pnpm -r --if-present gen",
     "typecheck": "pnpm -r --if-present typecheck",
-    "lint": "biome check .",
+    "lint": "biome check . && pnpm lint:api",
     "test": "pnpm -r --if-present test",
     "e2e": "pnpm -r --if-present e2e",
     "build": "pnpm -r --if-present build",
-    "size": "pnpm -r --if-present size"
+    "size": "pnpm -r --if-present size",
+    "lint:api": "redocly lint api/openapi.yaml"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@redocly/cli": "2.91.0",
     "typescript": "5.9.3"
   }
 }
