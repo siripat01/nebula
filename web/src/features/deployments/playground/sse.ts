@@ -8,7 +8,6 @@ import type {
 import { zChatDelta, zChatDone } from "@/api/gen/zod.gen";
 import { ProblemError, toProblem } from "@/lib/problem";
 
-/** One parsed reply event. `ChatDelta` and `ChatDone` are the contract's types for the event data. */
 export type ChatEvent = ({ kind: "delta" } & ChatDelta) | { kind: "done"; stats: ChatDone };
 
 interface SseFrame {
@@ -19,7 +18,6 @@ interface SseFrame {
 /** The three line endings the format allows (CRLF, CR, LF), as the LF the splitter looks for. */
 const toLf = (text: string) => text.replace(/\r\n?/g, "\n");
 
-/** Splits a byte stream into server-sent-event frames (a frame ends at a blank line). */
 export async function* readFrames(body: ReadableStream<Uint8Array>): AsyncGenerator<SseFrame> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -46,7 +44,6 @@ export async function* readFrames(body: ReadableStream<Uint8Array>): AsyncGenera
     }
     append(decoder.decode());
     if (heldCr) buffer += "\n";
-    // What is left is complete frames the loop did not see because the last chunk ended them.
     for (const block of buffer.split("\n\n")) {
       const frame = parseFrame(block);
       if (frame) yield frame;
@@ -78,7 +75,6 @@ const badReply = (detail: string): ProblemError =>
     detail,
   });
 
-/** Turns a frame into a typed event. Unknown event names are ignored; malformed data is an error. */
 export function parseChatEvent(frame: SseFrame): ChatEvent | undefined {
   if (frame.event !== "delta" && frame.event !== "done") return undefined;
   let json: unknown;
@@ -97,7 +93,6 @@ export function parseChatEvent(frame: SseFrame): ChatEvent | undefined {
   return { kind: "done", stats: parsed.data };
 }
 
-/** Typed against the contract: renaming the path in openapi.yaml fails typecheck here. */
 const CHAT_URL: ChatDeploymentData["url"] = "/api/v1/projects/{project}/deployments/{name}/chat";
 
 interface StreamChatOptions {
@@ -107,11 +102,7 @@ interface StreamChatOptions {
   signal: AbortSignal;
 }
 
-/**
- * POSTs the prompt and yields reply events as they arrive. A non-2xx answer throws its problem;
- * a stream that ends before `done` throws, so a dropped connection is never shown as a finished reply.
- * Plain fetch, not the generated SSE client: that client retries by re-sending the request.
- */
+// Plain fetch, not the generated SSE client: that client retries by re-sending the request.
 export async function* streamChat({
   project,
   name,

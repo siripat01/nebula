@@ -11,7 +11,6 @@ import type { Scenario } from "./scenarios";
 
 type Options = {
   scenario: Scenario;
-  /** Replaced in tests so latency and stream pacing cost no wall-clock time. */
   sleep?: Deps["sleep"];
   now?: Deps["now"];
 };
@@ -22,7 +21,6 @@ export function createApp({ scenario, sleep = realSleep, now = Date.now }: Optio
   const deps: Deps = { store: scenario.seed(), sleep, now };
   const app = new Hono();
 
-  // The only place a scenario is consulted. Routes never branch on it.
   app.use("/api/*", async (_c, next) => {
     if (scenario.latencyMs > 0) await sleep(scenario.latencyMs);
     if (scenario.failure) return problemResponse(scenario.failure);

@@ -28,7 +28,6 @@ import { PlacementPreview } from "./placement-preview";
 
 interface Preview {
   placement: Placement;
-  /** The form as it was when the preview ran, to tell when the answer has gone out of date. */
   fingerprint: string;
 }
 
@@ -62,7 +61,6 @@ export function NewDeploymentForm({ project }: { project: string }) {
 
   function runPreview(values: FormValues) {
     create.reset();
-    // Taken now, not when the answer arrives: edits made while the dry run is pending make it stale.
     const fingerprint = JSON.stringify(getValues());
     dryRun.mutate(
       { path: { project }, query: { dryRun: true }, body: toSpec(values) },
@@ -83,9 +81,7 @@ export function NewDeploymentForm({ project }: { project: string }) {
       { path: { project }, body: toSpec(values) },
       {
         onSuccess: async (created) => {
-          // A create answers with the Deployment; only a dry run answers with a Placement.
           if (isPlacement(created)) return;
-          // Wait for the lists so the new row is there the moment they are shown.
           await Promise.all([
             queryClient.invalidateQueries({
               queryKey: listDeploymentsQueryKey({ path: { project } }),

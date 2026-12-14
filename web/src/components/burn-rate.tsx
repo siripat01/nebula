@@ -2,11 +2,9 @@ import { formatUsd } from "@/lib/format";
 
 interface BurnRateProps {
   usdPerHour: number;
-  /** The rate that fills the bar, usually the highest rate in the list. */
   max: number;
 }
 
-/** How much of the bar a rate fills: its share of `max`, kept between none and all of it. */
 export const burnShare = (usdPerHour: number, max: number) =>
   max > 0 ? Math.min(Math.max(usdPerHour / max, 0), 1) : 0;
 

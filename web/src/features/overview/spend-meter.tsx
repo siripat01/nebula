@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 import type { SpendCategory, SpendSummary } from "@/api/gen/types.gen";
 import { formatUsd } from "@/lib/format";
 
-/** Draw order and label for each category; the type makes a new contract category fail typecheck. */
 const categories: Record<SpendCategory, { label: string; swatch: string; order: number }> = {
   training: { label: "Training", swatch: "bg-s1", order: 0 },
   inference: { label: "Inference", swatch: "bg-s2", order: 1 },
@@ -15,7 +14,6 @@ const categories: Record<SpendCategory, { label: string; swatch: string; order: 
   },
 };
 
-/** A number that slides in when its text changes. The first render and reduced motion do not animate. */
 function Ticker({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef(text);

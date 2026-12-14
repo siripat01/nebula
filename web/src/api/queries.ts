@@ -9,19 +9,10 @@ import {
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Metric } from "@/api/gen/types.gen";
 
-/**
- * Every query the console runs, one factory each. A loader, a page and the sidebar that ask for
- * the same data call the same factory, so they share a cache key and one request serves them all.
- * Each factory carries its own polling policy: components never add one.
- */
-
-/** Refetch every 5 s while the tab is visible, never in the background. */
 const live = { refetchInterval: 5_000, refetchIntervalInBackground: false } as const;
 
-/** Series are one-minute steps, so a refresh every 30 s is plenty. */
 const slow = { refetchInterval: 30_000, refetchIntervalInBackground: false } as const;
 
-/** The list asks for the contract's largest page, so filtering and sorting see every row in M1. */
 const LIST_LIMIT = 500;
 
 export const METRICS_WINDOW = "1h";

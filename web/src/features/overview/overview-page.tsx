@@ -12,7 +12,6 @@ import { RunningTable } from "./running-table";
 import { SpendMeter } from "./spend-meter";
 import { TopologyMap } from "./topology-map";
 
-/** Wall clock that ticks every second, so "Updated 4 s ago" stays true between refetches. */
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

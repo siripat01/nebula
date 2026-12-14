@@ -2,18 +2,14 @@ import type { Deployment, Metric } from "@/api/gen/types.gen";
 
 export interface MetricSpec {
   title: string;
-  /** Shown beside the latest value, for example "ms". */
   unit: string;
   format: (value: number) => string;
-  /** Replicas change in whole steps; the rest are smooth measurements. */
   step: boolean;
-  /** A line to draw across the chart, such as the deployment's target for this metric. */
   target?: (deployment: Deployment) => { value: number; label: string };
 }
 
 const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
-/** One entry per metric the contract can send; the order here is the order on the page. */
 export const metricSpecs: Record<Metric, MetricSpec> = {
   ttft_p95_ms: {
     title: "Time to first token, p95",
@@ -37,5 +33,4 @@ export const metricSpecs: Record<Metric, MetricSpec> = {
   replicas: { title: "Replicas", unit: "", format: (v) => `${Math.round(v)}`, step: true },
 };
 
-/** The metrics in page order. The spec record is exhaustive, so this cannot miss one. */
 export const METRIC_ORDER = Object.keys(metricSpecs) as Metric[];

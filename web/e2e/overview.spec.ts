@@ -42,7 +42,7 @@ test.describe("healthy", () => {
     const toggle = page.getByRole("button", { name: "Show as table" });
     await toggle.click();
     const table = page.getByRole("table", { name: "Clusters, their GPUs, cost and queue" });
-    await expect(table.getByRole("row")).toHaveCount(4); // header, hub, two spokes
+    await expect(table.getByRole("row")).toHaveCount(4);
     await expect(table.getByRole("row", { name: /gke-spoke-us-central1.*8 of 12/ })).toBeVisible();
     await expect(page.getByRole("img", { name: /Hub gke-hub/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Show as map" }).click();
@@ -103,7 +103,6 @@ test.describe("slow", () => {
     await expect(page.getByRole("region", { name: "Spend" })).toBeVisible();
 
     expect([...started.keys()].sort()).toEqual([...watched].sort());
-    // Each request is 1.5 s long. A waterfall would start the last one after the first ended.
     expect(Math.max(...started.values())).toBeLessThan(Math.min(...finished.values()));
   });
 });

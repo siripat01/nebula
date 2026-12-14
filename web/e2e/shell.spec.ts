@@ -1,7 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The API is not required: with every call failing the shell must still render and navigate.
-
 async function tabTo(page: Page, name: RegExp) {
   const target = page.getByRole("link", { name });
   for (let i = 0; i < 30; i++) {

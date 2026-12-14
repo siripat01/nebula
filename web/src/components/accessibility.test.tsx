@@ -102,7 +102,7 @@ describe("token contrast", () => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Chart lines use these two (the metrics charts color by cloud); 3:1 is the bar for graphical marks.
+  // WCAG 1.4.11 sets 3:1, not 4.5:1, for graphical marks such as chart lines.
   it.each([
     ["gcp", "surface"],
     ["aws", "surface"],

@@ -5,7 +5,6 @@ test.use(scenario("healthy", "keyboard"));
 
 const focused = (page: Page) => page.locator(":focus");
 
-/** Presses Tab until `target` has focus, failing after `max` presses. Returns how many it took. */
 async function tabTo(page: Page, target: Locator, max = 40): Promise<number> {
   const onTarget = target.and(focused(page));
   for (let presses = 1; presses <= max; presses++) {
@@ -15,7 +14,6 @@ async function tabTo(page: Page, target: Locator, max = 40): Promise<number> {
   throw new Error(`Tab never reached the target in ${max} presses`);
 }
 
-/** Each Tab press must land on the next listed control, in this order. */
 async function expectTabOrder(page: Page, order: [role: string, name: string | RegExp][]) {
   for (const [role, name] of order) {
     await page.keyboard.press("Tab");
@@ -60,7 +58,6 @@ test("keyboard only: Deployments, a detail page, its tabs, the Playground, then 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Deployments" })).toBeVisible();
 
-  // The list: filters, then sortable headers, then rows.
   await expectTabOrder(page, [
     ["combobox", "Project"],
     ["link", "New deployment"],
@@ -78,7 +75,6 @@ test("keyboard only: Deployments, a detail page, its tabs, the Playground, then 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "support-bot" })).toBeVisible();
 
-  // The detail page: breadcrumb, then the three tabs in order.
   await tabTo(page, page.getByRole("link", { name: "Deployments", exact: true }).last());
   await expectTabOrder(page, [
     ["link", "Summary"],
@@ -88,7 +84,6 @@ test("keyboard only: Deployments, a detail page, its tabs, the Playground, then 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/tab=playground/);
 
-  // The Playground: prompt, Send; Send starts a reply and Stop ends it, all from the keyboard.
   await tabTo(page, page.getByRole("textbox", { name: "Prompt" }));
   await page.keyboard.press("Tab");
   await expect(focused(page)).toHaveAccessibleName("Send");
@@ -100,7 +95,6 @@ test("keyboard only: Deployments, a detail page, its tabs, the Playground, then 
   await expect(page.getByRole("status")).toHaveText("Stopped. The partial reply is kept.");
   await expect(page.getByRole("button", { name: "Send" })).toBeFocused();
 
-  // The new deployment form: every field in order, then Enter previews.
   await page
     .getByRole("link", { name: /^Deployments/ })
     .first()

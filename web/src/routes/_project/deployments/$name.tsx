@@ -15,7 +15,6 @@ export const Route = createFileRoute("/_project/deployments/$name")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({ project: search.project, tab: search.tab }),
   loader: async ({ context: { queryClient, project }, deps: { tab }, params: { name } }) => {
-    // Everything the tab needs starts at once, including the chart code.
     const pending: Promise<unknown>[] = [loadQuery(queryClient, deploymentQuery(project, name))];
     if (tab === "metrics") {
       pending.push(loadMetricsPanel());

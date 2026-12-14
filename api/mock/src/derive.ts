@@ -17,11 +17,6 @@ import {
   type Store,
 } from "./store";
 
-/**
- * What the API shows is projected from the stored records on every read, so a record exists
- * once and a change to it (a new deployment) reaches every view that counts it.
- */
-
 const CATEGORY_OF: Record<WorkloadKind, SpendCategory> = {
   TrainingRun: "training",
   ModelDeployment: "inference",
@@ -29,7 +24,6 @@ const CATEGORY_OF: Record<WorkloadKind, SpendCategory> = {
 };
 const CATEGORIES: readonly SpendCategory[] = ["training", "inference", "workspaces", "idle"];
 
-/** A pending or failed deployment keeps its reservation; a running one holds what it serves on. */
 function gpuCount(d: Deployment): number {
   return d.status.phase === "Pending" || d.status.phase === "Failed"
     ? gpusNeeded(d)
@@ -63,7 +57,6 @@ export const workloadsOf = (store: Store, state: ProjectState): Workload[] => [
   ...state.deployments.map((d) => workloadOf(store, d)),
 ];
 
-/** A queued run is waiting for GPUs. A placed deployment has them reserved while its replicas start. */
 const holdsGpus = (w: Workload) => w.kind === "ModelDeployment" || w.status.phase !== "Pending";
 
 const loadsOf = (store: Store, state: ProjectState): Load[] => [

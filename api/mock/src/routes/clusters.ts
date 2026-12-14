@@ -6,7 +6,6 @@ import { fnv1a } from "../hash";
 import { paginate } from "../page";
 import type { ClusterRecord } from "../store";
 
-/** A connected spoke has pulled from the hub within the last few seconds. */
 function withLiveLastSeen(cluster: ClusterRecord, now: number): ClusterRecord {
   if (!cluster.connected) return cluster;
   const secondsAgo = fnv1a(cluster.name) % 4;

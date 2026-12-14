@@ -15,7 +15,6 @@ interface RunningTableProps {
 }
 
 export function RunningTable({ workloads, clusters }: RunningTableProps) {
-  // Most expensive first. The order is fixed, so no column offers to re-sort it.
   const byCost = useMemo(
     () => [...workloads].sort((a, b) => b.usdPerHour - a.usdPerHour),
     [workloads],

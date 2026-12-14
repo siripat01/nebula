@@ -6,7 +6,6 @@ const PLAYGROUND = "/deployments/support-bot?project=support-assistant&tab=playg
 const reply = (page: Page) => page.getByTestId("reply");
 const send = (page: Page) => page.getByRole("button", { name: "Send" });
 
-/** Counts the animation frames on which the reply text had grown, until the reply finishes. */
 function countGrowthFrames(page: Page): Promise<number> {
   return page.evaluate(
     () =>
@@ -174,7 +173,6 @@ test.describe("a deployment that is not Ready", () => {
     await expect(send(page)).toBeDisabled();
     await expectNoA11yViolations(page);
 
-    // The mock marks it Ready after 5 s and the page polls every 5 s.
     await expect(send(page)).toBeEnabled({ timeout: 15_000 });
     await expect(page.getByRole("note")).toHaveCount(0);
   });

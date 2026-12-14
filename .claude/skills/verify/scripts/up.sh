@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Starts the mock API and the web dev server on private ports and waits until the console renders data.
-# Usage: scripts/up.sh [scenario]   scenario: healthy (default) | empty | degraded | slow | errors
 set -euo pipefail
 # shellcheck source=http.sh
 . "$(dirname "$0")/http.sh"
@@ -36,8 +34,6 @@ NEBULA_API_URL="http://localhost:$MOCK_PORT" \
 echo "$!" >>"$RUN_DIR/pids"
 echo "$SCENARIO" >"$RUN_DIR/scenario"
 
-# Ready means the web server serves the page and the /api proxy reaches the mock. The mock answers
-# 200 normally and 503 under `errors`; a dead mock gives the proxy's 502 or 504 instead.
 for _ in $(seq 1 150); do
   proxied="$(http_status "http://localhost:$WEB_PORT/api/v1/projects")"
   if [ "$(http_status "http://localhost:$WEB_PORT/")" = "200" ] && { [ "$proxied" = "200" ] || [ "$proxied" = "503" ]; }; then

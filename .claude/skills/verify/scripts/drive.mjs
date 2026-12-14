@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Drives the console in Chromium through the M1 journeys and saves screenshots plus evidence.json.
-// Usage: node scripts/drive.mjs [overview|deployments|playground ...]   (default: all)
-// Needs scripts/up.sh healthy to be running. Exit code 1 when any journey fails.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -61,7 +58,6 @@ const journeys = {
     await page.getByLabel("Prompt").fill("Say hello to the console.");
     await page.getByRole("button", { name: "Send" }).click();
     const reply = page.getByTestId("reply");
-    // Sample the reply while it streams: it must grow over several samples, not appear at once.
     const lengths = [];
     for (let i = 0; i < 40; i++) {
       lengths.push((await reply.textContent())?.length ?? 0);

@@ -15,7 +15,6 @@ credentials.json
 # Claude Code personal settings
 .claude/settings.local.json
 
-# Node and web build output
 node_modules/
 dist/
 web/src/api/gen/

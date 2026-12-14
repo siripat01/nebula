@@ -4,15 +4,10 @@ import type { ScenarioName } from "../../../api/mock/src/scenarios";
 
 export const SCENARIO_HEADER = "x-nebula-scenario";
 
-/**
- * `test.use(scenario("errors"))` points every request of a spec at that mock scenario.
- * `isolate` gives the spec a private copy of the mock's state when it writes.
- */
 export function scenario(name: ScenarioName, isolate?: string) {
   return { extraHTTPHeaders: { [SCENARIO_HEADER]: isolate ? `${name}#${isolate}` : name } };
 }
 
-/** Fails with the rule ids and the offending nodes when WCAG 2.x A/AA is violated. */
 export async function expectNoA11yViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

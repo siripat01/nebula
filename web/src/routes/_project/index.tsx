@@ -7,7 +7,6 @@ import { loadQuery } from "@/query";
 
 export const Route = createFileRoute("/_project/")({
   loaderDeps: ({ search }) => ({ project: search.project }),
-  // Start every query the page reads at once; the page then reads them from the cache.
   loader: async ({ context: { queryClient, project } }) => {
     await Promise.all([
       loadQuery(queryClient, spendQuery(project)),

@@ -11,9 +11,8 @@ test.describe("healthy", () => {
   test("shows a deployment scaled to zero as such in the header", async ({ page }) => {
     await page.goto("/deployments/nightly-summarizer?project=support-assistant");
     await expect(page.getByRole("heading", { level: 1, name: "nightly-summarizer" })).toBeVisible();
-    // The status message and the pill both say it; neither says Ready.
     await expect(page.getByText("Scaled to zero", { exact: true })).toHaveCount(2);
-    await expect(page.getByText("Ready", { exact: true }).filter({ visible: true })).toHaveCount(1); // the Scaling panel row label
+    await expect(page.getByText("Ready", { exact: true }).filter({ visible: true })).toHaveCount(1);
   });
 
   test("opens on the summary", async ({ page }) => {

@@ -15,7 +15,6 @@ export const SORT_KEYS = [
 export type SortKey = (typeof SORT_KEYS)[number];
 export const isSortKey = (id: string): id is SortKey => SORT_KEYS.some((key) => key === id);
 
-/** The statuses the list shows and filters by: the contract's phases plus the one the UI derives. */
 export const PHASES = [
   "Ready",
   "ScaledToZero",
@@ -25,16 +24,11 @@ export const PHASES = [
 ] as const satisfies readonly DisplayPhase[];
 export const CLOUDS = ["gcp", "aws"] as const satisfies readonly Cloud[];
 
-// A new phase or cloud in openapi.yaml fails typecheck here until the filter lists it.
 type Unlisted =
   Exclude<DeploymentPhase, (typeof PHASES)[number]> | Exclude<Cloud, (typeof CLOUDS)[number]>;
 const _filtersCoverTheContract: [Unlisted] extends [never] ? true : never = true;
 void _filtersCoverTheContract;
 
-/**
- * The list's view state lives in the URL, so a shared link restores it. A value that is not
- * valid (an old link, a typo) falls back to "not set" instead of breaking the page.
- */
 export const deploymentsSearch = z.object({
   sort: z.catch(z.optional(z.enum(SORT_KEYS)), undefined),
   dir: z.catch(z.optional(z.enum(["asc", "desc"])), undefined),

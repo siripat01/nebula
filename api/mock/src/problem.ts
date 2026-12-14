@@ -2,7 +2,6 @@ import type { Problem } from "./gen";
 
 const TYPE_BASE = "https://nebula.example.com/problems";
 
-/** An error that becomes an `application/problem+json` response at the HTTP boundary. */
 export class ProblemError extends Error {
   constructor(readonly problem: Problem) {
     super(problem.detail);

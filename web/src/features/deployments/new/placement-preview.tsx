@@ -2,7 +2,6 @@ import type { Placement } from "@/api/gen/types.gen";
 import { formatDuration, formatUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Where the API says a deployment would run, and why the other clusters were not chosen. */
 export function PlacementPreview({ placement, stale }: { placement: Placement; stale: boolean }) {
   const { chosen, candidates } = placement;
   return (

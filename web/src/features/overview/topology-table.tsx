@@ -4,7 +4,6 @@ import { ScrollRegion } from "@/components/scroll-region";
 import { formatUsd } from "@/lib/format";
 import { lastSeenLine, waitingLine } from "./topology-layout";
 
-/** The map's text equivalent: one row per cluster with the same facts. */
 export function TopologyTable({ clusters, now }: { clusters: readonly Cluster[]; now: number }) {
   return (
     <ScrollRegion label="Clusters, scrollable">

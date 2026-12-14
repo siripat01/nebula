@@ -2,21 +2,15 @@ import type { CSSProperties, ReactElement } from "react";
 import { ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
 
-/** Series key to label and color. The color is a CSS value, normally one of the design tokens. */
 export type ChartConfig = Record<string, { label: string; color: string }>;
 
 interface ChartContainerProps {
   config: ChartConfig;
   className?: string;
   children: ReactElement;
-  /** Text alternative: the chart is an image to assistive technology; the data table is the detail. */
   label: string;
 }
 
-/**
- * Sizes a Recharts chart to its box and exposes each series color as `--color-<key>` so marks
- * and legends read one source. Grid and axis text pick up the tokens here, not per chart.
- */
 export function ChartContainer({ config, className, children, label }: ChartContainerProps) {
   const vars: CSSProperties & Record<`--color-${string}`, string> = {};
   for (const [key, { color }] of Object.entries(config)) vars[`--color-${key}`] = color;
@@ -45,7 +39,6 @@ interface ChartTooltipProps {
   color: string;
 }
 
-/** Value first, series name second, keyed by a short stroke of the series color. */
 export function ChartTooltipCard({ heading, value, label, color }: ChartTooltipProps) {
   return (
     <div className="rounded-md border border-rule bg-surface px-3 py-2 text-xs shadow-md">

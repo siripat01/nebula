@@ -9,11 +9,9 @@ import { validateChatRequest } from "./spec";
 
 const FIRST_TOKEN_MS = 300;
 const TOKENS_PER_SECOND = 40;
-/** Tokens per frame, cycled, so frames are uneven like a real stream. */
 const CHUNK_SIZES = [3, 2, 4, 3];
 const MAX_ECHO_CHARS = 120;
 
-/** A canned answer that echoes the last user message. */
 function replyFor(deployment: Deployment, request: ChatRequest): string {
   const last = [...request.messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const echo = last.length > MAX_ECHO_CHARS ? `${last.slice(0, MAX_ECHO_CHARS)}...` : last;

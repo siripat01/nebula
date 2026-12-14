@@ -1,5 +1,3 @@
-// Lighthouse (desktop preset) against `vite preview` of the production build, with the healthy mock.
-// Usage: pnpm perf            (builds, then 5 runs)   RUNS=5 pnpm perf   (more runs)
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";

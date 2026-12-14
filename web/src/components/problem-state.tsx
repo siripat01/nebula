@@ -7,7 +7,6 @@ interface ProblemStateProps {
   onRetry?: () => void;
 }
 
-/** What a failed request looks like on any page: the problem's own words and a way to retry. */
 export function ProblemState({ problem, onRetry }: ProblemStateProps) {
   return (
     <div

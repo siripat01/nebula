@@ -1,7 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** A native select with a drawn chevron: platform keyboard and screen reader behavior for free. */
 function NativeSelect({ className, children, ...props }: React.ComponentProps<"select">) {
   return (
     <span className="relative inline-block">

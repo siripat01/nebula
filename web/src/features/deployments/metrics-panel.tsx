@@ -38,7 +38,6 @@ interface SeriesChartProps {
   series: MetricSeries;
   spec: MetricSpec;
   color: string;
-  /** A target to draw as a reference line, for example the time-to-first-token SLO. */
   target?: { value: number; label: string };
 }
 
@@ -126,14 +125,12 @@ function SeriesChart({ series, spec, color, target }: SeriesChartProps) {
   );
 }
 
-/** Rounds up to 1, 2, 2.5, 5 or 10 times a power of ten, so the top gridline is a round number. */
 function niceCeil(value: number): number {
   const magnitude = 10 ** Math.floor(Math.log10(value));
   const step = [1, 2, 2.5, 5, 10].find((s) => s * magnitude >= value) ?? 10;
   return step * magnitude;
 }
 
-/** Evenly spaced round ticks from zero; whole numbers for a stepped series like replicas. */
 function yAxisFor(spec: MetricSpec, points: Point[], target = 0): { max: number; ticks: number[] } {
   const top = Math.max(1, target, ...points.map((p) => p.value));
   if (spec.step) {
@@ -153,7 +150,6 @@ const ticksTo = (max: number, stride: number) =>
 
 const oneOrWhole = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
-/** The same numbers as the charts, for anyone who cannot use a plot. */
 function MetricsTable({ results }: { results: MetricSeries[] }) {
   const [first] = results;
   if (!first) return null;
@@ -200,7 +196,6 @@ export function MetricsPanel({ deployment, project }: { deployment: Deployment; 
     queries: metricsQueries(project, deployment.name),
     combine: (all) => all.map((r) => r.data),
   });
-  // Marks carry cloud identity: the deployment's cloud color, one series per chart.
   const color = clouds[deployment.cloud].colorVar;
 
   return (

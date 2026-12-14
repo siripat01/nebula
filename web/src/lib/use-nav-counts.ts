@@ -9,7 +9,6 @@ export interface NavCounts {
   workspaces?: number;
 }
 
-/** Live counts for the sidebar. A failed query leaves its count undefined; the shell shows none. */
 export function useNavCounts(project: string | undefined): NavCounts {
   const enabled = project !== undefined;
   const workloads = useQuery({ ...workloadsQuery(project ?? ""), enabled });

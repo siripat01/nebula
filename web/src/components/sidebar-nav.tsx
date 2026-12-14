@@ -39,7 +39,6 @@ function NavLink({
   );
 }
 
-/** Workloads that have no page yet: shown as live counts, not links. */
 function InfoRow({ label, count }: { label: string; count: number | undefined }) {
   return (
     <li className={cn(ROW, "text-on-ink-faint")}>

@@ -2,10 +2,6 @@ import * as z from "zod/mini";
 import type { DeploymentSpec, Tier } from "@/api/gen/types.gen";
 import { zDeploymentSpec, zTier } from "@/api/gen/zod.gen";
 
-/**
- * The contract names a GPU pool as a free string and has no endpoint that lists them, so the
- * pools the console offers live here until the API grows one.
- */
 export const POOLS = [
   { value: "l4-ondemand", label: "L4 on-demand", hint: "Never reclaimed. Costs more." },
   { value: "l4-spot", label: "L4 spot", hint: "Cheaper. The cloud can reclaim it." },
@@ -16,15 +12,10 @@ export const TIERS: Record<Tier, { label: string; hint: string }> = {
   batch: { label: "Batch", hint: "Works through queued requests, can scale to zero" },
 };
 
-/** The tiers the contract defines, in the order the form offers them. */
 export const TIER_OPTIONS = zTier.options.map((value) => ({ value, ...TIERS[value] }));
 
 const spec = zDeploymentSpec.shape;
 
-/**
- * Applies the contract's own rule for a field and words each way it can fail. A rule the API
- * changes (the name pattern, the replica bounds) changes here with it; only the words are the form's.
- */
 function contractRule(rule: z.ZodMiniType, words: Partial<Record<string, string>>) {
   return z.check((ctx) => {
     const result = z.safeParse(rule, ctx.value);

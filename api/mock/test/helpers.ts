@@ -1,10 +1,8 @@
 import { createApp } from "../src/app";
 import { type ScenarioName, scenarios } from "../src/scenarios";
 
-/** Anything that answers a request: an in-process Hono app or a running server. */
 export type Target = { request(path: string, init?: RequestInit): Response | Promise<Response> };
 
-/** A server that is already running, such as `pnpm --filter @nebula/mock start` or the Go API. */
 export const serverAt = (baseUrl: string): Target => ({
   request: (path, init) => fetch(new URL(path, baseUrl), init),
 });
@@ -37,7 +35,6 @@ export const post = (app: Target, path: string, body: unknown) => send(app, "POS
 
 export type SseFrame = { event: string; data: unknown };
 
-/** Parses `event:`/`data:` frames separated by blank lines. */
 export function parseSse(text: string): SseFrame[] {
   return text
     .split("\n\n")

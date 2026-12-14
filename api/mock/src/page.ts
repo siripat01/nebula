@@ -12,9 +12,7 @@ function decodeCursor(cursor: string): number {
   try {
     const { o } = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as { o?: unknown };
     if (typeof o === "number" && Number.isInteger(o) && o >= 0) return o;
-  } catch {
-    // falls through to the problem below
-  }
+  } catch {}
   throw badRequest("Query parameter 'cursor' is not a cursor returned by this API.");
 }
 
@@ -27,7 +25,6 @@ function parseLimit(limit: string | undefined): number {
   return n;
 }
 
-/** Cursor pagination over a list the caller has already filtered and sorted. */
 export function paginate<T>(
   items: readonly T[],
   query: { limit?: string; cursor?: string },

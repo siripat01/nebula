@@ -6,7 +6,6 @@ const WATCHED = ["/spend/summary", "/clusters", "/workloads"] as const;
 
 test.use(scenario("healthy"));
 
-/** Requests seen so far per watched path. */
 function countRequests(page: Page) {
   const counts = new Map<string, number>(WATCHED.map((path) => [path, 0]));
   page.on("request", (request) => {
@@ -16,7 +15,6 @@ function countRequests(page: Page) {
   return () => Object.fromEntries(counts);
 }
 
-/** Freezes page time so only `clock.runFor` moves it. Network and rendering still run. */
 async function freezeClock(page: Page) {
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1_000));
@@ -66,7 +64,6 @@ test("Overview issues no requests while the page is hidden and resumes when it i
 
   await setVisibility(page, "hidden");
   await page.clock.runFor(30_000);
-  // Wait for anything in flight, so a late request cannot slip in after the assertion.
   await page.waitForLoadState("networkidle");
   expect(requests()).toEqual({ "/spend/summary": 1, "/clusters": 1, "/workloads": 1 });
 

@@ -8,17 +8,11 @@ import { columnHelperFor, DataTable, dataTableFeatures } from "@/components/data
 import { StatusPill } from "@/components/status-pill";
 import { clouds, deploymentPhase, phaseTone, ttftStatus } from "@/lib/registries";
 
-/** Above this many rows only the ones in view are rendered. */
 export const VIRTUALIZE_ABOVE = 100;
 const ROW_HEIGHT = 49;
 
 const helper = columnHelperFor<Deployment>();
 
-/**
- * One definition per column: what it sorts by, how a cell shows it, and its layout. The ids are
- * the `sort` search-param values (see `SORT_KEYS`). Widths are fixed so the columns stay still
- * while virtualized rows come and go.
- */
 export const deploymentColumns = (maxUsdPerHour: number) =>
   helper.columns([
     helper.accessor("name", {

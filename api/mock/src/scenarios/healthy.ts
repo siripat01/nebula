@@ -40,7 +40,6 @@ function clusters(now: number): ClusterRecord[] {
   ];
 }
 
-/** Prices are set so the cluster and spend figures the console is specified against come out. */
 const workloads = (): OwnedWorkload[] => [
   {
     kind: "TrainingRun",

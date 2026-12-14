@@ -11,7 +11,6 @@ const toneClass: Record<Tone, string> = {
 
 interface StatusPillProps {
   phase: DisplayPhase;
-  /** Replaces the phase label, for example the status message "Step 1,840 of 3,000". */
   children?: ReactNode;
 }
 

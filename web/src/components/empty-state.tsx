@@ -6,7 +6,6 @@ interface EmptyStateProps {
   action?: ReactNode;
 }
 
-/** An empty view says what is missing and offers the next step. */
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
     <div className="rounded-lg border border-dashed border-rule bg-surface px-6 py-12 text-center">

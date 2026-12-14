@@ -10,7 +10,6 @@ export const scenarios: Record<ScenarioName, Scenario> = { healthy, empty, degra
 export type { Scenario, ScenarioName };
 export { SCENARIO_NAMES };
 
-/** Reads `NEBULA_MOCK_SCENARIO`; an unknown name is a startup error, not a silent default. */
 export function resolveScenario(name: string | undefined): Scenario {
   if (name === undefined || name === "") return healthy;
   const match = SCENARIO_NAMES.find((n) => n === name);

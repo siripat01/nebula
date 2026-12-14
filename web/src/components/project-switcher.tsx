@@ -4,7 +4,6 @@ import { ChevronDown } from "lucide-react";
 import { projectsQuery } from "@/api/queries";
 import { useSelectedProject } from "@/lib/project";
 
-/** A native select: the platform's own keyboard and screen reader behavior, and no popover code to ship. */
 export function ProjectSwitcher() {
   const project = useSelectedProject();
   const navigate = useNavigate();

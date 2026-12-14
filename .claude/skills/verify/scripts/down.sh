@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Stops the servers up.sh started and removes the run dir. Evidence under .verify-evidence is kept.
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 RUN_DIR="$ROOT/.verify-run"
 if [ -f "$RUN_DIR/pids" ]; then

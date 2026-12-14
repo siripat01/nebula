@@ -6,7 +6,6 @@ interface CloudBadgeProps {
   region?: string;
 }
 
-/** Cloud identity: a colored dot plus the text, so color is never the only signal. */
 export function CloudBadge({ cloud, region }: CloudBadgeProps) {
   const { label, colorVar } = clouds[cloud];
   return (

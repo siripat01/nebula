@@ -1,9 +1,5 @@
 import type { ChatDone, Problem } from "@/api/gen/types.gen";
 
-/**
- * One reply's life. Each variant carries only what is true in it, so a stopped reply has no stats.
- * `sent` is the prompt the reply answers, which a retry sends again whatever the textarea says now.
- */
 export type ChatState =
   | { kind: "idle" }
   | { kind: "streaming"; sent: string; text: string }
@@ -20,10 +16,6 @@ export type ChatAction =
 
 export const initialChatState: ChatState = { kind: "idle" };
 
-/**
- * Anything that is not legal in the current state is ignored, so a late event from a reply the
- * user already stopped cannot change what is on screen.
- */
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "send":

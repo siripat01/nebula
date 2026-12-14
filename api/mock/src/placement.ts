@@ -30,10 +30,6 @@ function candidateFor(cluster: Cluster, spec: DeploymentSpec): PlacementCandidat
   return { ...base, waitSeconds: 0, score };
 }
 
-/**
- * Dry-run placement: every spoke is a candidate; the cheapest connected spoke with
- * enough free GPUs wins. Returns null when no spoke qualifies.
- */
 export function placeDeployment(
   clusters: readonly Cluster[],
   spec: DeploymentSpec,

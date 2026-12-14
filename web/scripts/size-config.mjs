@@ -1,5 +1,3 @@
-// Writes .size-limit.json for the Overview route's initial JavaScript.
-// Names come from the Vite manifest (build.manifest), so hashed file names are never hardcoded.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const OVERVIEW_ROUTE = "src/routes/_project/index.tsx?tsr-split=component";
@@ -12,7 +10,6 @@ if (!manifest[OVERVIEW_ROUTE]) {
   throw new Error(`Manifest has no ${OVERVIEW_ROUTE}. Did the Overview route file move?`);
 }
 
-// The entry and the Overview route chunk load at once. Each brings its static imports.
 const files = new Set();
 const visit = (key) => {
   const chunk = manifest[key];

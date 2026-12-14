@@ -88,11 +88,9 @@ function SpokeCard({ node }: { node: SpokeNode }) {
 interface TopologyMapProps {
   clusters: readonly Cluster[];
   workloads: readonly Workload[];
-  /** Wall-clock time of the data, used for "last seen" so rendering stays pure. */
   now: number;
 }
 
-/** Hub on the left, spokes stacked on the right, with a table equivalent. */
 export function TopologyMap({ clusters, workloads, now }: TopologyMapProps) {
   const [asTable, setAsTable] = useState(false);
   const topology = layoutTopology(clusters, workloads, now);

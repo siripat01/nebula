@@ -2,10 +2,8 @@ import type { Cluster, Workload } from "@/api/gen/types.gen";
 import { formatDuration, formatUsd } from "@/lib/format";
 import { clouds, isLive, phaseTone, type Tone } from "@/lib/registries";
 
-/** The map draws one hub and up to this many spokes; more falls back to the table. */
 export const MAX_MAP_SPOKES = 4;
 
-// Geometry in SVG user units, taken from prototype/directions/hybrid.html.
 const PAD = 8;
 const HUB = { x: 40, width: 195, height: 110, textX: 20, titleY: 32, regionY: 54, noteY: 86 };
 const SPOKE = {
@@ -46,7 +44,6 @@ export interface Chip {
   width: number;
 }
 
-/** A chip placed on the map: absolute coordinates, ready to draw. */
 export interface PlacedChip extends Chip {
   y: number;
   height: number;
@@ -62,10 +59,8 @@ export interface SpokeNode {
   chips: PlacedChip[];
   workloadCount: number;
   queue: string;
-  /** Present when the spoke has not pulled from the hub recently. */
   disconnected: boolean;
   edge: string;
-  /** Where each part of the spoke's card is drawn. */
   frame: {
     x: number;
     width: number;
@@ -112,7 +107,6 @@ function chipSuffix(w: Workload): string {
 
 const chipWidth = (label: string) => CHIP.padX * 2 + label.length * CHIP.charWidth;
 
-/** One row of workload chips, most expensive first. What does not fit becomes one "+N more" chip. */
 export function layoutChips(workloads: readonly Workload[]): Chip[] {
   const sorted = [...workloads].sort((a, b) => b.usdPerHour - a.usdPerHour);
   const items = sorted.map((w) => {
@@ -139,22 +133,18 @@ export function layoutChips(workloads: readonly Workload[]): Chip[] {
   return chips;
 }
 
-/** What is waiting for GPUs on the cluster, in words. */
 export function waitingLine({ waiting, reason }: Cluster["queue"]): string {
   if (waiting === 0) return "Nothing waiting";
   const noun = waiting === 1 ? "run" : "runs";
   return reason ? `${waiting} ${noun} ${reason}` : `${waiting} ${noun} waiting`;
 }
 
-/** Shown in place of the queue for a spoke that has stopped pulling work. */
 const queueLine = (cluster: Cluster) =>
   cluster.connected ? waitingLine(cluster.queue) : "Not pulling work from the hub";
 
-/** How long ago the hub last heard from a cluster. */
 export const lastSeenLine = (cluster: Cluster, now: number) =>
   `Disconnected, last seen ${formatDuration((now - Date.parse(cluster.lastSeen)) / 1000)} ago`;
 
-/** Lays out Cluster[] as a hub on the left and spokes stacked on the right. */
 export function layoutTopology(
   clusters: readonly Cluster[],
   workloads: readonly Workload[],
@@ -230,7 +220,6 @@ export function layoutTopology(
   };
 }
 
-/** What a screen reader hears for the map; the table view carries the same facts. */
 export function describeTopology(topology: Topology): string {
   const hub = topology.hub.cluster;
   const head = hub ? `Hub ${hub.name}` : "No hub";

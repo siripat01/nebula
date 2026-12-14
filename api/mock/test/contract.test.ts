@@ -21,7 +21,6 @@ function validatorFor(schema: object): ValidateFunction {
   return v;
 }
 
-/** Every operation the contract defines, keyed by `METHOD path`. */
 const operations = new Map<string, OperationObject>();
 for (const [path, item] of Object.entries(spec.paths)) {
   for (const [method, op] of Object.entries(item as Record<string, OperationObject>)) {
@@ -30,7 +29,6 @@ for (const [path, item] of Object.entries(spec.paths)) {
 }
 
 type Case = {
-  /** Contract path template, so the case maps to an operation. */
   op: string;
   method: "GET" | "POST";
   url: string;
@@ -145,7 +143,6 @@ const eventSchemas = {
   done: spec.components.schemas.ChatDone as object,
 };
 
-/** Frames are `delta`* then exactly one `done`, each event's JSON valid for its schema. */
 function expectEventStream(text: string) {
   const frames = parseSse(text);
   expect(frames.at(-1)?.event).toBe("done");
@@ -158,11 +155,6 @@ function expectEventStream(text: string) {
   }
 }
 
-/**
- * `NEBULA_CONTRACT_BASE_URL=http://localhost:4010 pnpm --filter @nebula/mock test` runs the same
- * cases against a server that is already running, in the scenario `NEBULA_MOCK_SCENARIO` names
- * (default healthy). The create cases write to that server, so run them against a throwaway one.
- */
 const baseUrl = process.env.NEBULA_CONTRACT_BASE_URL;
 const runningScenario = (process.env.NEBULA_MOCK_SCENARIO ?? "healthy") as ScenarioName;
 const scenariosUnderTest: readonly ScenarioName[] = baseUrl ? [runningScenario] : SCENARIO_NAMES;

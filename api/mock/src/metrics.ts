@@ -16,10 +16,6 @@ const SHAPES: Record<Metric, Shape> = {
   replicas: { base: (d) => d.replicas.ready, noise: 0 },
 };
 
-/**
- * A deterministic series around the deployment's latest values: the value at a given
- * minute is a pure function of (deployment, metric, minute), so repeated requests agree.
- */
 export function metricSeries(
   deployment: Deployment,
   metric: Metric,

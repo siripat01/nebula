@@ -4,11 +4,6 @@ import { createApp } from "../../../api/mock/src/app";
 import { resolveScenario } from "../../../api/mock/src/scenarios";
 import { SCENARIO_HEADER } from "./scenario";
 
-/**
- * One mock process for every e2e scenario. A request names its scenario in the
- * `x-nebula-scenario` header as `name` or `name#key`; each distinct value gets its own
- * app and store, so a spec that creates deployments never changes another spec's data.
- */
 const apps = new Map<string, ReturnType<typeof createApp>>();
 
 function appFor(header: string | null) {

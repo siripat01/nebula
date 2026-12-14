@@ -32,7 +32,6 @@ function statusLine(kind: ReturnType<typeof chatReducer>["kind"]): string {
 export function Playground({ deployment, project }: { deployment: Deployment; project: string }) {
   const [prompt, setPrompt] = useState(STARTER_PROMPT);
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
-  // The current reply's request. It is not state: nothing renders from it, and leaving the page
   // aborts it so a reply that is still streaming ends.
   const request = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => request.current?.abort(), []);

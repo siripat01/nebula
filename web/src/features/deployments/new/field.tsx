@@ -4,7 +4,6 @@ interface FieldProps {
   label: string;
   hint?: string;
   error?: string;
-  /** Gets the props that wire the control to its label, hint and error. Spread them onto it. */
   children: (control: ControlProps) => ReactNode;
 }
 
@@ -14,7 +13,6 @@ interface ControlProps {
   "aria-invalid": true | undefined;
 }
 
-/** A label, the control, a hint and the validation message, wired together for screen readers. */
 export function Field({ label, hint, error, children }: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;

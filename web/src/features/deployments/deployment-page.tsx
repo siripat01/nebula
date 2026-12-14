@@ -90,7 +90,6 @@ function MetricsSkeleton() {
   );
 }
 
-/** A missing deployment gets a way back to the list as well as the problem's own words. */
 export function DeploymentError({ error }: { error: unknown }) {
   const router = useRouter();
   return (

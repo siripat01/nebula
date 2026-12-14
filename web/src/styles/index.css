@@ -14,7 +14,6 @@
   }
 }
 
-/* The hub's "pull" animation: dashes flow from the hub toward the spokes. */
 .flow {
   stroke-dasharray: 4 6;
   animation: pull 1.2s linear infinite;

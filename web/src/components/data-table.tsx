@@ -13,14 +13,11 @@ import { type ComponentProps, useRef } from "react";
 import { ScrollRegion } from "@/components/scroll-region";
 import { cn } from "@/lib/utils";
 
-/** A column states its own layout in `meta`, so a table keeps no side tables of widths and alignment. */
 export interface ColumnLayout {
-  /** A Tailwind width class. Only needed when the table is `table-fixed`. */
   width?: string;
   align?: "right";
 }
 
-/** Every table in the console uses these features, so a column helper and `DataTable` agree on types. */
 export const dataTableFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
@@ -38,18 +35,12 @@ function SortIcon({ sorted }: { sorted: false | "asc" | "desc" }) {
 
 interface DataTableProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData>;
-  /** Names the scrollable region around the table. */
   label: string;
   tableProps: Pick<ComponentProps<"table">, "aria-label" | "aria-labelledby" | "className">;
-  /**
-   * Fixed row height. With `virtualizeAbove`, a table of more rows than that renders only the
-   * rows in view, and the rows out of view are two spacer rows of this height.
-   */
   rowHeight?: number;
   virtualizeAbove?: number;
 }
 
-/** The head, sort buttons, scroll region and optional virtualization that every table shares. */
 export function DataTable<TData extends RowData>({
   table,
   label,
