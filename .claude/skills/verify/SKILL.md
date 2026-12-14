@@ -21,7 +21,7 @@ to start. Do not drive an instance you did not start.
 
 `scenario` is `healthy` (default), `empty`, `degraded`, `slow` (adds 1.5 s latency) or `errors` (503s).
 It installs from the lockfile, generates the API client, starts the mock and `vite` in their own process groups,
-and returns when the console's `/api/v1/projects` proxy answers with the seeded project. State lives in
+and returns when the web server serves the page and its `/api` proxy reaches the mock (status 200, or 503 under `errors`). State lives in
 `.verify-run/` (logs: `mock.log`, `web.log`). Both folders are gitignored. Nothing needs seeding: the mock
 seeds its in-memory store at start, so every launch begins from the same data.
 
@@ -32,7 +32,8 @@ seeds its in-memory store at start, so every launch begins from the same data.
 ```
 
 Read-only. Prints `ok` or `FAIL` for: processes alive, mock answering, web serving, `/api` proxied, Chromium
-installed (`pnpm --filter @nebula/web exec playwright install chromium` if not). Run it first whenever a drive
+installed (`pnpm --filter @nebula/web exec playwright install chromium` if not). Under `errors` the mock and the
+proxy count as healthy when they answer a 503 `application/problem+json`. Run it first whenever a drive
 fails. Exit code 0 means the instance is worth driving.
 
 ## Drive
