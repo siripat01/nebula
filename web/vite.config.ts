@@ -10,7 +10,9 @@ export default defineConfig({
   server: {
     port: 5173,
     // No buffering: the playground streams server-sent events through this proxy.
-    proxy: { "/api": { target: "http://localhost:4010", changeOrigin: true } },
+    proxy: {
+      "/api": { target: process.env.NEBULA_API_URL ?? "http://localhost:4010", changeOrigin: true },
+    },
   },
   test: {
     environment: "jsdom",
