@@ -8,12 +8,19 @@ type Page<T> = { items: T[]; nextCursor: string | null };
 const encodeCursor = (offset: number) =>
   Buffer.from(JSON.stringify({ o: offset })).toString("base64url");
 
-function decodeCursor(cursor: string): number {
+function parseJson(text: string): unknown {
   try {
-    const { o } = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as { o?: unknown };
-    if (typeof o === "number" && Number.isInteger(o) && o >= 0) return o;
-  } catch {}
-  throw badRequest("Query parameter 'cursor' is not a cursor returned by this API.");
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function decodeCursor(cursor: string): number | undefined {
+  const decoded = parseJson(Buffer.from(cursor, "base64url").toString("utf8"));
+  const o =
+    typeof decoded === "object" && decoded !== null ? (decoded as { o?: unknown }).o : undefined;
+  return typeof o === "number" && Number.isInteger(o) && o >= 0 ? o : undefined;
 }
 
 function parseLimit(limit: string | undefined): number {
@@ -31,6 +38,9 @@ export function paginate<T>(
 ): Page<T> {
   const limit = parseLimit(query.limit);
   const offset = query.cursor === undefined ? 0 : decodeCursor(query.cursor);
+  if (offset === undefined) {
+    throw badRequest("Query parameter 'cursor' is not a cursor returned by this API.");
+  }
   const end = offset + limit;
   return {
     items: items.slice(offset, end),
