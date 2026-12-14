@@ -1,8 +1,8 @@
 import type { ValidateFunction } from "ajv";
 import { describe, expect, it } from "vitest";
-import { SCENARIO_NAMES } from "../src/scenarios";
+import { SCENARIO_NAMES, type ScenarioName } from "../src/scenarios";
 import { createAjv, spec } from "../src/spec";
-import { API, appFor, get, newDeployment, PROJECT, parseSse, post } from "./helpers";
+import { API, appFor, get, newDeployment, PROJECT, parseSse, post, serverAt } from "./helpers";
 
 type MediaType = { schema?: object };
 type OperationObject = {
@@ -158,8 +158,17 @@ function expectEventStream(text: string) {
   }
 }
 
-describe.each(SCENARIO_NAMES)("contract: %s scenario", (scenario) => {
-  const app = appFor(scenario);
+/**
+ * `NEBULA_CONTRACT_BASE_URL=http://localhost:4010 pnpm --filter @nebula/mock test` runs the same
+ * cases against a server that is already running, in the scenario `NEBULA_MOCK_SCENARIO` names
+ * (default healthy). The create cases write to that server, so run them against a throwaway one.
+ */
+const baseUrl = process.env.NEBULA_CONTRACT_BASE_URL;
+const runningScenario = (process.env.NEBULA_MOCK_SCENARIO ?? "healthy") as ScenarioName;
+const scenariosUnderTest: readonly ScenarioName[] = baseUrl ? [runningScenario] : SCENARIO_NAMES;
+
+describe.each(scenariosUnderTest)("contract: %s scenario", (scenario) => {
+  const app = baseUrl ? serverAt(baseUrl) : appFor(scenario);
 
   it("has a request case for every operation in the contract", () => {
     const covered = new Set(cases(scenario).map((c) => `${c.method} ${c.op}`));
