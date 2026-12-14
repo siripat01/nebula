@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula — visual directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Hanken+Grotesk:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Red Hat Text",system-ui,sans-serif;background:#d9dde2;color:#1b2129;padding:32px 24px 64px}
+  .page-head{max-width:1240px;margin:0 auto 28px}
+  .page-head h1{font:600 26px/1.2 "Red Hat Display",sans-serif}
+  .page-head p{margin-top:6px;color:#4b5563;max-width:68ch;line-height:1.5}
+  .dir{max-width:1240px;margin:0 auto 40px;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start}
+  .note h2{font:600 22px/1.2 "Red Hat Display",sans-serif}
+  .note .tag{display:inline-block;margin-top:4px;font-size:13px;color:#4b5563}
+  .note dl{margin-top:16px;display:grid;gap:12px;font-size:14px;line-height:1.45}
+  .note dt{font-weight:600}
+  .note dd{color:#374151}
+  .swatches{display:flex;gap:4px;margin-top:16px}
+  .swatches span{width:30px;height:30px;border-radius:6px;border:1px solid rgba(0,0,0,.12)}
+  .frame{border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.2),0 12px 32px -12px rgba(15,23,42,.35);min-height:560px;display:grid;grid-template-columns:196px 1fr}
+  .tnum{font-variant-numeric:tabular-nums}
+
+  /* ---------- A. Emission ---------- */
+  .A{--bg:#17132b;--side:#120f22;--surf:#201b3a;--line:#2f2950;--tx:#ece9f7;--mu:#a39dc0;
+     background:var(--bg);color:var(--tx);font-family:Archivo,sans-serif;font-stretch:100%}
+  .A nav{background:var(--side);padding:20px 14px;border-right:1px solid var(--line)}
+  .A .logo{font-weight:700;font-size:17px;letter-spacing:.01em;margin-bottom:22px;display:flex;gap:8px;align-items:center}
+  .A .logo i{width:14px;height:14px;border-radius:50%;background:conic-gradient(#6e4fd8,#c259c9,#f08a5d,#ffd36e,#6e4fd8)}
+  .A nav a{display:block;padding:7px 10px;border-radius:6px;color:var(--mu);font-size:14px;text-decoration:none}
+  .A nav a.on{background:var(--surf);color:var(--tx)}
+  .A main{padding:24px 28px}
+  .A h3{font-weight:600;font-size:22px}
+  .A .sub{color:var(--mu);font-size:14px;margin-top:2px}
+  .A .fleet{margin-top:22px;display:grid;gap:18px}
+  .A .cl-h{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:6px}
+  .A .cl-h b{color:var(--tx);font-weight:600}
+  .A .strip{display:flex;gap:3px;height:86px;align-items:flex-end;padding:8px;background:var(--surf);border-radius:8px}
+  .A .strip i{flex:1;border-radius:2px 2px 0 0;min-height:3px}
+  .A .big{display:flex;gap:36px;margin-top:22px}
+  .A .big div{font-stretch:68%;font-weight:600;font-size:44px;line-height:1}
+  .A .big small{display:block;font-stretch:100%;font-size:13px;font-weight:400;color:var(--mu);margin-top:6px}
+  .A .legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu);margin-top:10px}
+  .A .legend span{width:160px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3b3570,#6e4fd8,#c259c9,#f08a5d,#ffd36e)}
+
+  /* ---------- B. Meter ---------- */
+  .B{--bg:#fafbfc;--side:#f1f3f5;--ink:#1e232b;--rule:#e3e7ec;--mu:#677180;--gcp:#2f6fde;--aws:#d9661f;--ok:#1f8a5b;
+     background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",sans-serif}
+  .B nav{background:var(--side);padding:20px 14px;border-right:1px solid var(--rule)}
+  .B .logo{font-weight:700;font-size:17px;margin-bottom:22px}
+  .B nav a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:6px;color:var(--mu);font-size:14px;text-decoration:none}
+  .B nav a.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+  .B nav a em{font-style:normal;font-size:12px}
+  .B main{padding:24px 28px}
+  .B .meter{display:flex;align-items:baseline;gap:14px}
+  .B .meter b{font-size:56px;font-weight:600;letter-spacing:-.02em}
+  .B .meter span{color:var(--mu);font-size:15px}
+  .B .split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:14px;background:var(--rule)}
+  .B .key{display:flex;gap:18px;font-size:13px;color:var(--mu);margin-top:8px}
+  .B .key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  .B table{width:100%;border-collapse:collapse;margin-top:26px;font-size:14px}
+  .B th{text-align:left;font-weight:500;color:var(--mu);padding:8px 10px;border-bottom:1px solid var(--rule)}
+  .B td{white-space:nowrap;padding:11px 10px;border-bottom:1px solid var(--rule)}
+  .B td.r,.B th.r{text-align:right}
+  .B .cloud{display:inline-flex;align-items:center;gap:6px}
+  .B .cloud i{width:8px;height:8px;border-radius:50%}
+  .B .burn{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+  .B .burn span{width:90px;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+  .B .burn span i{display:block;height:100%;background:var(--ink)}
+  .B .st{color:var(--ok);font-weight:500}
+
+  /* ---------- C. Topology ---------- */
+  .C{--bg:#eef1f4;--node:#fff;--ink:#172330;--edge:#9aa8b6;--mu:#5b6876;--live:#2e7d68;--gcp:#2f6fde;--aws:#d9661f;
+     background:var(--bg);color:var(--ink);font-family:"Red Hat Text",sans-serif}
+  .C nav{background:var(--ink);color:#c9d3dd;padding:20px 14px}
+  .C .logo{font:700 17px "Red Hat Display",sans-serif;color:#fff;margin-bottom:22px}
+  .C nav a{display:block;padding:7px 10px;border-radius:6px;color:#9fb0c0;font-size:14px;text-decoration:none}
+  .C nav a.on{background:rgba(255,255,255,.1);color:#fff}
+  .C main{padding:24px 28px;position:relative}
+  .C h3{font:600 22px "Red Hat Display",sans-serif}
+  .C .sub{color:var(--mu);font-size:14px;margin-top:2px}
+  .C svg{display:block;width:100%;height:auto;margin-top:18px}
+  .C .flow{stroke-dasharray:4 6;animation:pull 1.2s linear infinite}
+  @keyframes pull{to{stroke-dashoffset:-20}}
+  @media (prefers-reduced-motion:reduce){.C .flow{animation:none}}
+
+  @media (max-width:900px){.dir{grid-template-columns:1fr}.frame{grid-template-columns:1fr}.frame nav{display:none}}
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Nebula console: three visual directions</h1>
+  <p>Each board shows the same Overview with the same data, styled three ways. Each puts its boldest element somewhere different: on the GPUs, on the money, or on the map of clusters.</p>
+</header>
+
+<!-- A -->
+<section class="dir">
+  <div class="note">
+    <h2>A. Emission</h2>
+    <span class="tag">Dark indigo, GPUs as a light spectrum</span>
+    <div class="swatches"><span style="background:#17132b"></span><span style="background:#6e4fd8"></span><span style="background:#c259c9"></span><span style="background:#f08a5d"></span><span style="background:#ffd36e"></span></div>
+    <dl>
+      <dt>Boldest element</dt><dd>Every GPU is a bar in a strip, colored from cool to hot by how busy it is. Idle capacity is visible at a glance.</dd>
+      <dt>Type</dt><dd>Archivo, using its condensed width for big numbers and its normal width for text.</dd>
+      <dt>Feels like</dt><dd>An instrument for watching a fleet. Fits the "nebula" name.</dd>
+      <dt>Risk</dt><dd>Dark-only. The spectrum must stay data, not decoration.</dd>
+    </dl>
+  </div>
+  <div class="frame A">
+    <nav><div class="logo"><i></i>nebula</div>
+      <a class="on" href="#">Overview</a><a href="#">Workspaces</a><a href="#">Training</a><a href="#">Deployments</a><a href="#">Agents</a><a href="#">Cost</a></nav>
+    <main>
+      <h3>GPU fleet</h3><p class="sub">2 clusters, 20 L4 GPUs, updated 4 s ago</p>
+      <div class="big tnum"><div>71%<small>Busy now</small></div><div>6<small>Idle GPUs</small></div><div>$4.12<small>Per hour</small></div></div>
+      <div class="fleet" id="fleetA"></div>
+      <div class="legend">Idle<span></span>Busy</div>
+    </main>
+  </div>
+</section>
+
+<!-- B -->
+<section class="dir">
+  <div class="note">
+    <h2>B. Meter</h2>
+    <span class="tag">Light and precise, cost on every row</span>
+    <div class="swatches"><span style="background:#fafbfc"></span><span style="background:#1e232b"></span><span style="background:#2f6fde"></span><span style="background:#d9661f"></span><span style="background:#1f8a5b"></span></div>
+    <dl>
+      <dt>Boldest element</dt><dd>A running spend meter at the top, and a burn rate on every workload. Money is a first-class column, not a separate page.</dd>
+      <dt>Type</dt><dd>Hanken Grotesk with tabular figures, so columns of money line up.</dd>
+      <dt>Feels like</dt><dd>A calm, dense operations sheet. Color appears only for the two clouds and status.</dd>
+      <dt>Risk</dt><dd>Can read as plain unless spacing and type are exact.</dd>
+    </dl>
+  </div>
+  <div class="frame B">
+    <nav><div class="logo">nebula</div>
+      <a class="on" href="#">Overview</a><a href="#">Workspaces <em>3</em></a><a href="#">Training <em>2</em></a><a href="#">Deployments <em>2</em></a><a href="#">Agents <em>1</em></a><a href="#">Cost</a></nav>
+    <main>
+      <div class="meter tnum"><b>$4.12</b><span>per hour right now · $61.40 today · $1,000 budget this month</span></div>
+      <div class="split"><i style="width:46%;background:#1e232b"></i><i style="width:31%;background:#59616d"></i><i style="width:15%;background:#9aa2ad"></i></div>
+      <div class="key"><span><i style="background:#1e232b"></i>Training $1.90/h</span><span><i style="background:#59616d"></i>Inference $1.28/h</span><span><i style="background:#9aa2ad"></i>Workspaces $0.62/h</span><span>Idle $0.32/h</span></div>
+      <table class="tnum">
+        <tr><th>Workload</th><th>Cloud</th><th>GPUs</th><th>Status</th><th class="r">Burn rate</th></tr>
+        <tr><td>qwen-support-lora</td><td><span class="cloud"><i style="background:var(--gcp)"></i>GKE us-central1</span></td><td>2 × L4 spot</td><td class="st">Step 1,840 of 3,000</td><td class="r"><div class="burn">$1.06/h<span><i style="width:56%"></i></span></div></td></tr>
+        <tr><td>support-bot</td><td><span class="cloud"><i style="background:var(--aws)"></i>EKS us-east-1</span></td><td>1 × L4</td><td class="st">Serving 14 req/s</td><td class="r"><div class="burn">$0.80/h<span><i style="width:42%"></i></span></div></td></tr>
+        <tr><td>eval-sweep-3</td><td><span class="cloud"><i style="background:var(--aws)"></i>EKS us-east-1</span></td><td>2 × L4 spot</td><td class="st">Running</td><td class="r"><div class="burn">$0.84/h<span><i style="width:44%"></i></span></div></td></tr>
+        <tr><td>nok-notebook</td><td><span class="cloud"><i style="background:var(--gcp)"></i>GKE us-central1</span></td><td>1 × L4</td><td style="color:#b7791f">Idle 38 min, stops in 22</td><td class="r"><div class="burn">$0.71/h<span><i style="width:37%"></i></span></div></td></tr>
+      </table>
+    </main>
+  </div>
+</section>
+
+<!-- C -->
+<section class="dir">
+  <div class="note">
+    <h2>C. Topology</h2>
+    <span class="tag">Light slate canvas, the platform as a live map</span>
+    <div class="swatches"><span style="background:#eef1f4"></span><span style="background:#172330"></span><span style="background:#2e7d68"></span><span style="background:#2f6fde"></span><span style="background:#d9661f"></span></div>
+    <dl>
+      <dt>Boldest element</dt><dd>The home page is the hub-and-spoke diagram itself. Spokes pull from the hub (moving dashes), and workloads sit on the cluster that runs them.</dd>
+      <dt>Type</dt><dd>Red Hat Display for headings, Red Hat Text for everything else.</dd>
+      <dt>Feels like</dt><dd>The architecture you explain in interviews, shown as the product.</dd>
+      <dt>Risk</dt><dd>A map is weaker for long lists; other pages still need dense tables.</dd>
+    </dl>
+  </div>
+  <div class="frame C">
+    <nav><div class="logo">nebula</div>
+      <a class="on" href="#">Overview</a><a href="#">Workspaces</a><a href="#">Training</a><a href="#">Deployments</a><a href="#">Agents</a><a href="#">Cost</a></nav>
+    <main>
+      <h3>Where things run</h3><p class="sub">Spokes pull work from the hub. Click a cluster to see its queue.</p>
+      <svg viewBox="36 36 790 360" role="img" aria-label="Hub cluster connected to two GPU clusters">
+        <g stroke="#9aa8b6" stroke-width="2" fill="none">
+          <path class="flow" d="M235 215 C 330 215, 330 110, 430 110"/>
+          <path class="flow" d="M235 215 C 330 215, 330 320, 430 320"/>
+        </g>
+        <g font-family="Red Hat Text" font-size="14">
+          <rect x="40" y="160" width="195" height="110" rx="12" fill="#172330"/>
+          <text x="60" y="192" fill="#fff" font-family="Red Hat Display" font-weight="600" font-size="16">Hub</text>
+          <text x="60" y="214" fill="#9fb0c0">GKE us-central1</text>
+          <text x="60" y="246" fill="#c9d3dd">API, placement, cost</text>
+
+          <rect x="430" y="40" width="390" height="140" rx="12" fill="#fff" stroke="#d3dae1"/>
+          <circle cx="452" cy="68" r="5" fill="#2f6fde"/>
+          <text x="464" y="73" font-family="Red Hat Display" font-weight="600" font-size="16" fill="#172330">GKE spoke</text>
+          <text x="802" y="73" text-anchor="end" fill="#5b6876">8 of 12 GPUs busy</text>
+          <rect x="450" y="92" width="190" height="30" rx="6" fill="#e6f2ee"/><text x="462" y="112" fill="#1f5c4c">qwen-support-lora · 2 GPU</text>
+          <rect x="650" y="92" width="150" height="30" rx="6" fill="#fbf1e3"/><text x="662" y="112" fill="#8a5a12">nok-notebook · idle</text>
+          <rect x="450" y="132" width="350" height="30" rx="6" fill="#f3f5f7"/><text x="462" y="152" fill="#5b6876">Queue: 1 run waiting for spot L4</text>
+
+          <rect x="430" y="250" width="390" height="140" rx="12" fill="#fff" stroke="#d3dae1"/>
+          <circle cx="452" cy="278" r="5" fill="#d9661f"/>
+          <text x="464" y="283" font-family="Red Hat Display" font-weight="600" font-size="16" fill="#172330">EKS spoke</text>
+          <text x="802" y="283" text-anchor="end" fill="#5b6876">3 of 8 GPUs busy</text>
+          <rect x="450" y="302" width="170" height="30" rx="6" fill="#e6f2ee"/><text x="462" y="322" fill="#1f5c4c">support-bot · 14 req/s</text>
+          <rect x="630" y="302" width="170" height="30" rx="6" fill="#e6f2ee"/><text x="642" y="322" fill="#1f5c4c">eval-sweep-3 · 2 GPU</text>
+          <rect x="450" y="342" width="350" height="30" rx="6" fill="#f3f5f7"/><text x="462" y="362" fill="#5b6876">Queue: empty</text>
+        </g>
+      </svg>
+    </main>
+  </div>
+</section>
+
+<script>
+  // Direction A: deterministic utilisation strips
+  const ramp=["#3b3570","#6e4fd8","#c259c9","#f08a5d","#ffd36e"];
+  const color=u=>ramp[Math.min(4,Math.floor(u*5))];
+  const clusters=[["GKE us-central1","8 of 12 busy",[.92,.88,.95,.9,.81,.86,.74,.97,.05,.04,.08,.03]],
+                  ["EKS us-east-1","3 of 8 busy",[.66,.71,.58,.02,.06,.03,.04,.05]]];
+  document.getElementById("fleetA").innerHTML=clusters.map(([n,s,u])=>
+    `<div><div class="cl-h"><b>${n}</b><span>${s}</span></div><div class="strip" role="img" aria-label="${n}: ${s}">${
+      u.map(x=>`<i style="height:${Math.max(4,x*100)}%;background:${color(x)}" title="${Math.round(x*100)}% busy"></i>`).join("")}</div></div>`).join("");
+</script>
+</body>

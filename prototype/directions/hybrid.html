@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula — direction B + C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#f4f6f8;   /* page */
+    --surface:#ffffff;  /* panels */
+    --ink:#172330;      /* text, sidebar, hub */
+    --rule:#dfe4ea;
+    --muted:#5b6876;
+    --gcp:#2f6fde; --aws:#d9661f;
+    --ok:#2e7d68; --ok-bg:#e6f2ee; --warn:#9a6212; --warn-bg:#fbf1e3;
+    --s1:#172330; --s2:#56657a; --s3:#9aa8b6;   /* spend categories: one ink ramp */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Red Hat Text",system-ui,sans-serif;background:#cfd5dc;color:var(--ink);padding:28px}
+  .tnum{font-variant-numeric:tabular-nums}
+  .app{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:208px 1fr;border-radius:12px;overflow:hidden;
+       box-shadow:0 1px 2px rgba(15,23,42,.2),0 16px 40px -16px rgba(15,23,42,.4);min-height:900px}
+  nav{background:var(--ink);color:#c9d3dd;padding:20px 14px;display:flex;flex-direction:column}
+  .logo{font:700 18px "Red Hat Display",sans-serif;color:#fff;margin:0 10px 24px}
+  nav a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:6px;color:#9fb0c0;font-size:14px;text-decoration:none}
+  nav a.on{background:rgba(255,255,255,.1);color:#fff}
+  nav a em{font-style:normal;font-size:12px;color:#7f92a5}
+  nav .proj{margin-top:auto;padding:12px 10px;border-top:1px solid rgba(255,255,255,.1);font-size:13px}
+  nav .proj b{display:block;color:#fff;font-weight:500}
+  main{background:var(--canvas);padding:26px 30px 34px}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+  h1{font:600 24px "Red Hat Display",sans-serif}
+  .sub{color:var(--muted);font-size:14px;margin-top:3px}
+  .btn{font:500 14px "Red Hat Text",sans-serif;background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+  .btn:focus-visible{outline:2px solid var(--gcp);outline-offset:2px}
+
+  .meter{margin-top:22px;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr;gap:6px 28px;align-items:center}
+  .meter .now{font:600 44px/1 "Red Hat Display",sans-serif;letter-spacing:-.01em}
+  .meter .now small{display:block;font:400 13px "Red Hat Text",sans-serif;color:var(--muted);margin-top:6px;letter-spacing:0}
+  .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--rule)}
+  .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:8px}
+  .key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  .budget{font-size:13px;color:var(--muted);margin-top:10px}
+  .budget b{color:var(--ink);font-weight:600}
+
+  .map{margin-top:16px;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:14px 20px 6px}
+  .map h2,.list h2{font:600 16px "Red Hat Display",sans-serif;display:flex;justify-content:space-between;align-items:baseline}
+  .map h2 span,.list h2 span{font:400 13px "Red Hat Text",sans-serif;color:var(--muted)}
+  .map svg{display:block;width:100%;max-width:800px;height:auto;margin:0 auto}
+  .flow{stroke-dasharray:4 6;animation:pull 1.2s linear infinite}
+  @keyframes pull{to{stroke-dashoffset:-20}}
+  @media (prefers-reduced-motion:reduce){.flow{animation:none}}
+
+  .list{margin-top:16px;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:14px 20px 8px}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+  th{text-align:left;font-weight:500;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--rule)}
+  td{padding:11px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  .r{text-align:right}
+  .cloud{display:inline-flex;align-items:center;gap:6px}
+  .cloud i{width:8px;height:8px;border-radius:50%}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:500}
+  .ok{background:var(--ok-bg);color:var(--ok)} .warn{background:var(--warn-bg);color:var(--warn)}
+  .burn{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+  .burn span{width:84px;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+  .burn span i{display:block;height:100%;background:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Main">
+    <div class="logo">nebula</div>
+    <a class="on" href="#">Overview</a>
+    <a href="#">Workspaces <em>3</em></a>
+    <a href="#">Training <em>2</em></a>
+    <a href="#">Deployments <em>2</em></a>
+    <a href="#">Agents <em>1 waiting</em></a>
+    <a href="#">Cost</a>
+    <a href="#">Clusters</a>
+    <div class="proj">Project<b>support-assistant</b></div>
+  </nav>
+
+  <main>
+    <div class="top">
+      <div><h1>Overview</h1><p class="sub">Updated 4 s ago</p></div>
+      <button class="btn">New training run</button>
+    </div>
+
+    <section class="meter tnum" aria-label="Spend">
+      <div class="now">$4.12<small>per hour right now</small></div>
+      <div>
+        <div class="bar"><i style="width:46%;background:var(--s1)"></i><i style="width:31%;background:var(--s2)"></i><i style="width:15%;background:var(--s3)"></i></div>
+        <div class="key"><span><i style="background:var(--s1)"></i>Training $1.90/h</span><span><i style="background:var(--s2)"></i>Inference $1.28/h</span><span><i style="background:var(--s3)"></i>Workspaces $0.62/h</span><span><i style="background:var(--rule)"></i>Idle GPUs $0.32/h</span></div>
+        <p class="budget"><b>$61.40</b> today · <b>$412</b> of $1,000 this month, on track to finish at $880</p>
+      </div>
+    </section>
+
+    <section class="map" aria-label="Where workloads run">
+      <h2>Where things run <span>Spokes pull work from the hub</span></h2>
+      <svg viewBox="36 30 790 330" role="img" aria-label="Hub on GKE connected to a GKE spoke with 8 of 12 GPUs busy and an EKS spoke with 3 of 8 GPUs busy">
+        <g stroke="#9aa8b6" stroke-width="2" fill="none">
+          <path class="flow" d="M235 195 C 330 195, 330 100, 430 100"/>
+          <path class="flow" d="M235 195 C 330 195, 330 290, 430 290"/>
+        </g>
+        <g font-family="Red Hat Text" font-size="14">
+          <rect x="40" y="140" width="195" height="110" rx="12" fill="#172330"/>
+          <text x="60" y="172" fill="#fff" font-family="Red Hat Display" font-weight="600" font-size="16">Hub</text>
+          <text x="60" y="194" fill="#9fb0c0">GKE us-central1</text>
+          <text x="60" y="226" fill="#c9d3dd">API, placement, cost</text>
+
+          <rect x="430" y="36" width="390" height="128" rx="12" fill="#f4f6f8" stroke="#dfe4ea"/>
+          <circle cx="452" cy="62" r="5" fill="#2f6fde"/>
+          <text x="464" y="67" font-family="Red Hat Display" font-weight="600" font-size="16" fill="#172330">GKE spoke</text>
+          <text x="802" y="67" text-anchor="end" fill="#5b6876">8 of 12 GPUs busy · $2.67/h</text>
+          <rect x="450" y="84" width="190" height="30" rx="6" fill="#e6f2ee"/><text x="462" y="104" fill="#1f5c4c">qwen-support-lora · 2 GPU</text>
+          <rect x="650" y="84" width="150" height="30" rx="6" fill="#fbf1e3"/><text x="662" y="104" fill="#8a5a12">nok-notebook · idle</text>
+          <rect x="450" y="122" width="350" height="28" rx="6" fill="#fff"/><text x="462" y="141" fill="#5b6876">1 run waiting for a spot L4</text>
+
+          <rect x="430" y="226" width="390" height="128" rx="12" fill="#f4f6f8" stroke="#dfe4ea"/>
+          <circle cx="452" cy="252" r="5" fill="#d9661f"/>
+          <text x="464" y="257" font-family="Red Hat Display" font-weight="600" font-size="16" fill="#172330">EKS spoke</text>
+          <text x="802" y="257" text-anchor="end" fill="#5b6876">3 of 8 GPUs busy · $1.45/h</text>
+          <rect x="450" y="274" width="170" height="30" rx="6" fill="#e6f2ee"/><text x="462" y="294" fill="#1f5c4c">support-bot · 14 req/s</text>
+          <rect x="630" y="274" width="170" height="30" rx="6" fill="#e6f2ee"/><text x="642" y="294" fill="#1f5c4c">eval-sweep-3 · 2 GPU</text>
+          <rect x="450" y="312" width="350" height="28" rx="6" fill="#fff"/><text x="462" y="331" fill="#5b6876">Nothing waiting</text>
+        </g>
+      </svg>
+    </section>
+
+    <section class="list" aria-label="Running workloads">
+      <h2>Running now <span>4 workloads, sorted by cost</span></h2>
+      <table class="tnum">
+        <thead><tr><th>Workload</th><th>Cloud</th><th>GPUs</th><th>Status</th><th class="r">Burn rate</th></tr></thead>
+        <tbody>
+        <tr><td>qwen-support-lora</td><td><span class="cloud"><i style="background:var(--gcp)"></i>GKE us-central1</span></td><td>2 × L4 spot</td><td><span class="pill ok">Step 1,840 of 3,000</span></td><td class="r"><div class="burn">$1.06/h<span><i style="width:56%"></i></span></div></td></tr>
+        <tr><td>eval-sweep-3</td><td><span class="cloud"><i style="background:var(--aws)"></i>EKS us-east-1</span></td><td>2 × L4 spot</td><td><span class="pill ok">Running</span></td><td class="r"><div class="burn">$0.84/h<span><i style="width:44%"></i></span></div></td></tr>
+        <tr><td>support-bot</td><td><span class="cloud"><i style="background:var(--aws)"></i>EKS us-east-1</span></td><td>1 × L4</td><td><span class="pill ok">Serving 14 req/s</span></td><td class="r"><div class="burn">$0.80/h<span><i style="width:42%"></i></span></div></td></tr>
+        <tr><td>nok-notebook</td><td><span class="cloud"><i style="background:var(--gcp)"></i>GKE us-central1</span></td><td>1 × L4</td><td><span class="pill warn">Idle 38 min, stops in 22</span></td><td class="r"><div class="burn">$0.71/h<span><i style="width:37%"></i></span></div></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>

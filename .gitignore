@@ -1,0 +1,16 @@
+# Secrets and credentials (also blocked by .claude/hooks/guard.sh)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig*
+credentials.json
+
+# Infrastructure state
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# Claude Code personal settings
+.claude/settings.local.json

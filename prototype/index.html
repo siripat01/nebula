@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula: UI prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0d0e12;
+  --surface-1: #15161c;
+  --surface-2: #1c1e26;
+  --surface-3: #252833;
+  --line: #2a2d38;
+  --text-primary: #ecedf2;
+  --text-secondary: #9a9daa;
+  --text-muted: #6c6f7c;
+  --brand: #9887ef;
+  --brand-dim: #2b2650;
+  --gcp: #338ced;      /* categorical slot 1 (dark) */
+  --aws: #e76624;      /* categorical slot 2 (dark) */
+  --series-3: #00a888; /* categorical slot 3 (dark) */
+  --series-4: #d28e05; /* categorical slot 4 (dark) */
+  --idle: #5a5d69;
+  --good: #0aac23;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical: #dc3c3d;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text-primary); font: 14px/1.5 var(--sans); }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.muted { color: var(--text-secondary); }
+.faint { color: var(--text-muted); }
+
+/* Shell */
+.app { display: grid; grid-template-columns: 232px 1fr; height: 100vh; }
+.side { border-right: 1px solid var(--line); background: var(--surface-1); display: flex; flex-direction: column; padding: 14px 10px; gap: 4px; }
+.logo { display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px; font-weight: 600; letter-spacing: .2px; }
+.logo svg { flex: none; }
+.proj { margin: 0 4px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.proj small { display: block; color: var(--text-muted); font-size: 11px; }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 6px; color: var(--text-secondary); font-size: 13.5px; }
+.nav a:hover { background: var(--surface-2); color: var(--text-primary); }
+.nav a.on { background: var(--brand-dim); color: var(--text-primary); }
+.nav a .badge { margin-left: auto; background: var(--warning); color: #1a1300; border-radius: 10px; padding: 0 7px; font-size: 11px; font-weight: 600; }
+.nav .sep { height: 1px; background: var(--line); margin: 10px 6px; }
+.side .foot { margin-top: auto; padding: 10px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--line); }
+.main { overflow-y: auto; }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: rgba(13,14,18,.92); backdrop-filter: blur(6px); }
+.crumbs { font-size: 13px; color: var(--text-secondary); }
+.crumbs b { color: var(--text-primary); font-weight: 500; }
+.top .search { margin-left: auto; width: 260px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-1); color: var(--text-muted); font-size: 12.5px; display: flex; justify-content: space-between; }
+.page { padding: 24px 28px 60px; max-width: 1280px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0 0 20px; }
+.head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+h2 { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
+
+/* Primitives */
+.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 6px; padding: 6px 12px; font-size: 13px; }
+.btn:hover { background: var(--surface-3); }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: #14102e; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: #ff8f8f; }
+.btn.sm { padding: 3px 9px; font-size: 12px; }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.grid { display: grid; gap: 16px; }
+.g4 { grid-template-columns: repeat(4, 1fr); }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.g2 { grid-template-columns: 1fr 1fr; }
+.g21 { grid-template-columns: 2fr 1fr; }
+.mt { margin-top: 16px; }
+.tile .label { color: var(--text-secondary); font-size: 12.5px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 4px; letter-spacing: -.5px; }
+.tile .value small { font-size: 14px; color: var(--text-secondary); font-weight: 400; }
+.tile .note { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.meter { height: 6px; border-radius: 3px; background: var(--surface-3); margin-top: 10px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--text-muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--surface-2); }
+.tbl { padding: 4px 6px; }
+
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--idle)); }
+.s-good { --c: var(--good); }
+.s-warn { --c: var(--warning); }
+.s-bad { --c: var(--critical); }
+.s-run { --c: var(--brand); }
+.s-off { --c: var(--idle); }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11.5px; border: 1px solid var(--line); color: var(--text-secondary); background: var(--surface-2); }
+.cloud { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; }
+.cloud::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--cc); }
+.c-gcp { --cc: var(--gcp); }
+.c-aws { --cc: var(--aws); }
+
+/* Banner */
+.banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #5a4a12; background: #2a230b; margin-bottom: 18px; font-size: 13.5px; }
+.banner .ico { color: var(--warning); font-weight: 700; }
+.banner .btn { margin-left: auto; }
+
+/* Charts */
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .axis text { fill: var(--text-muted); font: 11px var(--mono); }
+.chart .grid line { stroke: var(--line); stroke-width: 1; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+.legend i.ln { height: 2px; border-radius: 1px; }
+.legend i.dash { height: 0; border-top: 2px dashed var(--c); background: none; }
+#tip { position: fixed; pointer-events: none; z-index: 50; background: #000; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.45; display: none; max-width: 260px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+
+/* Capacity bars */
+.cap { margin-bottom: 18px; }
+.cap .row1 { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.cap .bar { display: flex; gap: 2px; height: 22px; }
+.cap .bar div { border-radius: 4px; position: relative; }
+.cap .bar .free { background: repeating-linear-gradient(45deg, var(--surface-3) 0 4px, var(--surface-2) 4px 8px); }
+
+/* Timeline */
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+.tl .ev { position: relative; padding-bottom: 14px; font-size: 13px; }
+.tl .ev::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--idle)); border: 2px solid var(--surface-1); }
+.tl .ev .t { color: var(--text-muted); font-family: var(--mono); font-size: 11.5px; }
+
+/* Feed */
+.feed div { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.feed div:last-child { border: 0; }
+.feed .t { color: var(--text-muted); font-family: var(--mono); font-size: 11.5px; margin-right: 8px; }
+.who { color: var(--brand); }
+
+/* Tabs */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.tabs button { background: none; border: 0; padding: 8px 14px; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: var(--text-primary); border-color: var(--brand); }
+
+/* Modal */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; z-index: 40; padding-top: 7vh; overflow-y: auto; }
+.scrim.open { display: flex; }
+.modal { width: 640px; max-width: 94vw; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin-bottom: 40px; }
+.modal h3 { margin: 0 0 4px; font-size: 16px; }
+.field { margin-top: 14px; }
+.field label { display: block; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 5px; }
+.field input, .field select { width: 100%; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text-primary); font: 13px var(--sans); }
+.seg { display: flex; gap: 8px; }
+.seg button { flex: 1; padding: 10px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; text-align: left; font-size: 13px; }
+.seg button small { display: block; color: var(--text-muted); font-size: 11.5px; }
+.seg button.on { border-color: var(--brand); background: var(--brand-dim); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; align-items: center; }
+.actions .est { margin-right: auto; font-size: 13px; color: var(--text-secondary); }
+.dry { margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--bg); }
+.dry tr.win td { background: rgba(152,135,239,.10); }
+
+/* Chat */
+.chat { display: flex; flex-direction: column; height: 420px; }
+.msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 10px; }
+.msg { max-width: 85%; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; white-space: pre-wrap; }
+.msg.u { align-self: flex-end; background: var(--brand-dim); }
+.msg.a { align-self: flex-start; background: var(--surface-2); }
+.msg .meta { display: block; margin-top: 4px; font: 11px var(--mono); color: var(--text-muted); }
+.chat form { display: flex; gap: 8px; }
+.chat input { flex: 1; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; color: var(--text-primary); font: 13.5px var(--sans); }
+
+/* Agent transcript */
+.tr { font-size: 13px; }
+.tr .q { padding: 8px 12px; background: var(--brand-dim); border-radius: 8px; margin-bottom: 8px; }
+.tr .call { font: 12px var(--mono); color: var(--text-secondary); padding: 6px 10px; border-left: 2px solid var(--brand); margin: 6px 0; background: var(--bg); }
+.tr .ans { padding: 8px 12px; background: var(--surface-2); border-radius: 8px; }
+.approval { border: 1px solid #5a4a12; background: #1f1a0a; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.approval.done { border-color: var(--line); background: var(--surface-1); opacity: .75; }
+.approval .row { display: flex; gap: 10px; align-items: center; }
+.approval .row .btn:first-of-type { margin-left: auto; }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; font-size: 13px; margin-top: 10px; }
+.kv dt { color: var(--text-muted); }
+.kv dd { margin: 0; }
+
+.toast { position: fixed; right: 24px; bottom: 24px; background: var(--surface-3); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 8px; padding: 10px 14px; font-size: 13px; z-index: 60; transform: translateY(120%); opacity: 0; transition: .25s; }
+.toast.show { transform: none; opacity: 1; }
+.proto { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); font: 11px var(--mono); color: var(--text-muted); background: var(--surface-1); border: 1px solid var(--line); padding: 3px 10px; border-radius: 10px; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="g" cx="40%" cy="40%"><stop offset="0" stop-color="#d9d1ff"/><stop offset=".5" stop-color="#9887ef"/><stop offset="1" stop-color="#3b2f8a"/></radialGradient></defs><circle cx="16" cy="16" r="9" fill="url(#g)"/><ellipse cx="16" cy="16" rx="15" ry="5" fill="none" stroke="#9887ef" stroke-width="1.4" transform="rotate(-24 16 16)" opacity=".8"/></svg>
+      Nebula
+    </div>
+    <div class="proj"><div>vision-team<small>Project · 4 members</small></div><span class="faint">⌄</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">alice@example.com<br><span class="faint">Hub: gke-hub · healthy</span></div>
+  </aside>
+  <main class="main">
+    <div class="top"><div class="crumbs" id="crumbs"></div><div class="search">Search workloads, models… <span class="mono">⌘K</span></div></div>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div id="tip"></div>
+<div class="toast" id="toast"></div>
+<div class="proto">PROTOTYPE · mock data · nothing here talks to a cluster</div>
+
+<script>
+/* ---------------- Mock data ---------------- */
+const clusters = [
+  { id: "gke-asia", cloud: "gcp", region: "asia-southeast1", total: 8, spot: 4, ondemand: 1, l4Spot: 0.29, l4OnDemand: 0.71 },
+  { id: "eks-apac", cloud: "aws", region: "ap-southeast-1", total: 8, spot: 2, ondemand: 2, l4Spot: 0.34, l4OnDemand: 0.98 },
+];
+
+const workspaces = [
+  { name: "alice-scratch", owner: "alice", iface: "jupyter", pool: "l4-shared", cluster: "gke-asia", zone: "asia-southeast1-b", state: "Running", idle: 4, timeout: 30, cost: 0.42, storage: 50 },
+  { name: "bob-eval", owner: "bob", iface: "vscode", pool: "l4-full", cluster: "eks-apac", zone: "ap-southeast-1a", state: "Running", idle: 24, timeout: 30, cost: 2.18, storage: 100 },
+  { name: "carol-ssh", owner: "carol", iface: "ssh", pool: "l4-shared", cluster: "gke-asia", zone: "asia-southeast1-b", state: "Stopped", idle: null, timeout: 60, cost: 1.05, storage: 50, note: "Stopped by carol" },
+  { name: "dave-notebook", owner: "dave", iface: "jupyter", pool: "l4-full", cluster: "eks-apac", zone: "ap-southeast-1b", state: "Stopped", idle: null, timeout: 30, cost: 0.96, storage: 50, note: "Auto-stopped after 30 min idle · saved ≈ $3.10" },
+];
+
+const runs = [
+  { name: "qwen-support-lora", base: "qwen3-8b", method: "QLoRA", state: "Running", step: 2450, steps: 4000, cluster: "gke-asia", attempts: 2, cost: 1.84, onDemandCost: 4.10, started: "10:02", by: "alice" },
+  { name: "llama-sql-qlora", base: "llama-3.1-8b", method: "QLoRA", state: "Pending", step: 0, steps: 3000, cluster: "—", attempts: 0, cost: 0, onDemandCost: 0, started: "—", by: "claude-code → bob", pendingWhy: "Project quota full: 4 of 4 L4 GPUs in use. Next GPU frees when bob-eval auto-stops (≈ 6 min) or qwen-support-lora finishes (≈ 52 min)." },
+  { name: "qwen-summarize-v2", base: "qwen3-8b", method: "LoRA", state: "Succeeded", step: 2000, steps: 2000, cluster: "eks-apac", attempts: 1, cost: 1.12, onDemandCost: 2.95, started: "yesterday", by: "carol" },
+  { name: "mistral-intent", base: "mistral-7b", method: "QLoRA", state: "Failed", step: 310, steps: 2500, cluster: "gke-asia", attempts: 1, cost: 0.09, onDemandCost: 0.2, started: "2 days ago", by: "dave", failWhy: "CUDA out of memory at step 310 (batch 16, seq 4096). Try batch 8 or gradient checkpointing." },
+];
+
+const deployments = [
+  { name: "support-bot", model: "qwen3-8b-support", rev: "v3", tier: "interactive", state: "Ready", replicas: 2, min: 1, max: 4, cluster: "gke-asia", ttft: 612, slo: 800, tpot: 38, rps: 6.4, costM: 0.21 },
+  { name: "sql-copilot", model: "llama-3.1-8b-sql", rev: "v1", tier: "batch", state: "Scaled to zero", replicas: 0, min: 0, max: 2, cluster: "eks-apac", ttft: null, slo: 2000, tpot: null, rps: 0, costM: 0.34 },
+];
+
+let approvals = [
+  { id: "apr-0142", agent: "claude-code", onBehalf: "bob", tool: "deploy_model", summary: "Deploy llama-3.1-70b-instruct on 4× L4 (on-demand), tier interactive", cost: "$94.08 / day", threshold: "$20", reason: "Cost above project approval threshold", placement: "eks-apac (gke-asia has no 4×L4 on-demand capacity)", state: "pending" },
+  { id: "apr-0141", agent: "claude-code", onBehalf: "alice", tool: "scale_deployment", summary: "Scale support-bot max replicas 4 → 8", cost: "up to $+5.70 / hour", threshold: "$20", reason: "Change raises the project's worst-case daily spend above $20", placement: "gke-asia", state: "pending" },
+];
+
+const audit = [
+  { t: "11:14:52", actor: "claude-code", onBehalf: "bob", tool: "deploy_model", args: "llama-3.1-70b-instruct, 4×L4", result: "pending_approval", s: "s-warn" },
+  { t: "11:14:31", actor: "claude-code", onBehalf: "bob", tool: "deploy_model (dry-run)", args: "llama-3.1-70b-instruct, 4×L4", result: "ok · est $94.08/day", s: "s-good" },
+  { t: "11:09:05", actor: "claude-code", onBehalf: "bob", tool: "explain_why_pending", args: "llama-sql-qlora", result: "ok", s: "s-good" },
+  { t: "11:02:40", actor: "claude-code", onBehalf: "alice", tool: "scale_deployment", args: "support-bot max 4→8", result: "pending_approval", s: "s-warn" },
+  { t: "10:47:12", actor: "nebula", onBehalf: "system", tool: "resume_training", args: "qwen-support-lora → gke-asia", result: "ok · from step 1800", s: "s-good" },
+  { t: "10:31:00", actor: "nebula", onBehalf: "system", tool: "stop_workspace", args: "dave-notebook (idle 30m)", result: "ok", s: "s-good" },
+  { t: "09:58:44", actor: "cursor-agent", onBehalf: "dave", tool: "delete_bucket", args: "nebula-data-prod", result: "denied by policy: protected resource", s: "s-bad" },
+];
+
+const resources = [
+  { kind: "Bucket", name: "support-tickets", cloud: "aws", detail: "s3://nebula-vision-support-tickets", state: "Ready", size: "12.4 GB" },
+  { kind: "Bucket", name: "checkpoints", cloud: "gcp", detail: "gs://nebula-vision-checkpoints", state: "Ready", size: "86.1 GB" },
+  { kind: "Postgres", name: "eval-results", cloud: "gcp", detail: "Cloud SQL · db-custom-1-3840 · PG 16", state: "Ready", size: "2.1 GB" },
+  { kind: "Postgres", name: "feedback-db", cloud: "aws", detail: "RDS · db.t4g.micro · PG 16", state: "Provisioning", size: "—" },
+];
+
+/* Daily spend by category, last 14 days (USD) */
+const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(2026, 11, 1 + i); return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); });
+const spend = {
+  Training:   [8, 12, 0, 14, 22, 18, 6, 0, 9, 16, 24, 12, 10, 14],
+  Inference:  [11, 11, 12, 12, 13, 12, 9, 8, 12, 13, 14, 14, 15, 15],
+  Workspaces: [4, 6, 5, 7, 6, 2, 1, 5, 6, 7, 6, 5, 4, 3],
+  Idle:       [5, 4, 3, 6, 3, 1, 1, 2, 3, 2, 1, 2, 1, 1],
+};
+const spendColors = { Training: "var(--brand)", Inference: "var(--series-3)", Workspaces: "var(--series-4)", Idle: "var(--idle)" };
+
+/* ---------------- Helpers ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = n => "$" + n.toFixed(2);
+const stateCls = s => ({ Running: "s-run", Ready: "s-good", Succeeded: "s-good", Pending: "s-warn", Provisioning: "s-warn", Failed: "s-bad", Stopped: "s-off", "Scaled to zero": "s-off" }[s] || "s-off");
+const status = s => `<span class="status ${stateCls(s)}">${esc(s)}</span>`;
+const cloudTag = (cluster) => { const c = clusters.find(x => x.id === cluster); return c ? `<span class="cloud c-${c.cloud}">${cluster}</span>` : `<span class="faint">${cluster}</span>`; };
+
+function toast(msg) { const t = $("#toast"); t.innerHTML = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 3200); }
+function openModal(html) { $("#modal").innerHTML = html; $("#scrim").classList.add("open"); }
+function closeModal() { $("#scrim").classList.remove("open"); }
+$("#scrim").addEventListener("click", e => { if (e.target.id === "scrim") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* Tooltip for anything with data-tip */
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const el = e.target.closest("[data-tip]");
+  if (!el) { tip.style.display = "none"; return; }
+  tip.innerHTML = el.getAttribute("data-tip");
+  tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
+/* ---------------- Charts (inline SVG) ---------------- */
+function lineChart({ series, labels, w = 640, h = 200, yMax, yUnit = "", ref, markers = [] }) {
+  const p = { l: 44, r: 12, t: 10, b: 24 };
+  const iw = w - p.l - p.r, ih = h - p.t - p.b;
+  const n = labels.length;
+  const x = i => p.l + (i / (n - 1)) * iw;
+  const y = v => p.t + ih - (v / yMax) * ih;
+  let g = `<g class="grid">`;
+  for (let k = 0; k <= 4; k++) { const v = yMax * k / 4; g += `<line x1="${p.l}" x2="${w - p.r}" y1="${y(v)}" y2="${y(v)}"/>`; }
+  g += `</g><g class="axis">`;
+  for (let k = 0; k <= 4; k++) { const v = yMax * k / 4; g += `<text x="${p.l - 8}" y="${y(v) + 4}" text-anchor="end">${+v.toFixed(2)}${yUnit}</text>`; }
+  const every = Math.ceil(n / 6);
+  labels.forEach((l, i) => { if (i % every === 0 || i === n - 1) g += `<text x="${x(i)}" y="${h - 6}" text-anchor="middle">${l}</text>`; });
+  g += `</g>`;
+  if (ref) g += `<line x1="${p.l}" x2="${w - p.r}" y1="${y(ref.v)}" y2="${y(ref.v)}" stroke="var(--critical)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${w - p.r}" y="${y(ref.v) - 6}" text-anchor="end" fill="var(--text-secondary)" font-size="11" font-family="var(--mono)">${ref.label}</text>`;
+  markers.forEach(m => { const right = x(m.i) > w * 0.6; g += `<line x1="${x(m.i)}" x2="${x(m.i)}" y1="${p.t}" y2="${p.t + ih}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${x(m.i) + (right ? -6 : 6)}" y="${p.t + 12}" text-anchor="${right ? "end" : "start"}" fill="var(--text-secondary)" font-size="11">${m.label}</text>`; });
+  series.forEach(s => {
+    const pts = s.data.map((v, i) => v == null ? null : [x(i), y(v)]);
+    let d = "", pen = false;
+    pts.forEach(pt => { if (!pt) { pen = false; return; } if (pen && s.step) d += "H" + pt[0].toFixed(1); d += (pen ? "L" : "M") + pt[0].toFixed(1) + "," + pt[1].toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+  });
+  // hover columns
+  labels.forEach((l, i) => {
+    const rows = series.map(s => s.data[i] == null ? "" : `<div><span style="color:${s.color}">■</span> ${s.name}: <b>${s.fmt ? s.fmt(s.data[i]) : s.data[i]}</b></div>`).join("");
+    const cw = iw / (n - 1);
+    g += `<rect x="${x(i) - cw / 2}" y="${p.t}" width="${cw}" height="${ih}" fill="transparent" data-tip="<div class='faint'>${l}</div>${rows.replace(/"/g, "&quot;")}"/>`;
+  });
+  return `<div class="chart"><svg viewBox="0 0 ${w} ${h}">${g}</svg></div>`;
+}
+
+function stackedBars({ labels, data, colors, w = 1100, h = 260, unit = "$" }) {
+  const p = { l: 40, r: 8, t: 8, b: 24 };
+  const iw = w - p.l - p.r, ih = h - p.t - p.b;
+  const keys = Object.keys(data);
+  const totals = labels.map((_, i) => keys.reduce((a, k) => a + data[k][i], 0));
+  const yMax = Math.ceil(Math.max(...totals) / 20) * 20;
+  const y = v => p.t + ih - (v / yMax) * ih;
+  const bw = iw / labels.length;
+  let g = `<g class="grid">`;
+  for (let k = 0; k <= 4; k++) g += `<line x1="${p.l}" x2="${w - p.r}" y1="${y(yMax * k / 4)}" y2="${y(yMax * k / 4)}"/>`;
+  g += `</g><g class="axis">`;
+  for (let k = 0; k <= 4; k++) g += `<text x="${p.l - 8}" y="${y(yMax * k / 4) + 4}" text-anchor="end">${unit}${yMax * k / 4}</text>`;
+  labels.forEach((l, i) => { if (i % 2 === 0) g += `<text x="${p.l + bw * i + bw / 2}" y="${h - 6}" text-anchor="middle">${l}</text>`; });
+  g += `</g>`;
+  labels.forEach((l, i) => {
+    let acc = 0;
+    const x0 = p.l + bw * i + bw * 0.18, bwi = bw * 0.64;
+    keys.forEach((k, ki) => {
+      const v = data[k][i]; if (!v) return;
+      const y1 = y(acc + v), y0 = y(acc);
+      const hh = Math.max(0, y0 - y1 - 2);
+      const top = ki === keys.length - 1 || keys.slice(ki + 1).every(kk => !data[kk][i]);
+      g += `<rect x="${x0}" y="${y1}" width="${bwi}" height="${hh}" rx="${top ? 3 : 0}" fill="${colors[k]}"/>`;
+      acc += v;
+    });
+    const rows = keys.map(k => `<div><span style='color:${colors[k]}'>■</span> ${k}: <b>${unit}${data[k][i]}</b></div>`).join("");
+    g += `<rect x="${p.l + bw * i}" y="${p.t}" width="${bw}" height="${ih}" fill="transparent" data-tip="<div class='faint'>${l} · total ${unit}${totals[i]}</div>${rows}"/>`;
+  });
+  return `<div class="chart"><svg viewBox="0 0 ${w} ${h}">${g}</svg></div>`;
+}
+
+const legend = items => `<div class="legend">${items.map(([n, c, k]) => `<span><i class="${k || ""}" style="--c:${c}"></i>${n}</span>`).join("")}</div>`;
+
+/* ---------------- Pages ---------------- */
+const pages = {};
+
+pages.overview = () => {
+  const used = clusters.reduce((a, c) => a + c.spot + c.ondemand, 0), total = clusters.reduce((a, c) => a + c.total, 0);
+  const month = Object.values(spend).flat().reduce((a, b) => a + b, 0);
+  const idle = spend.Idle.reduce((a, b) => a + b, 0);
+  const pending = approvals.filter(a => a.state === "pending").length;
+  return `
+  ${pending ? `<div class="banner"><span class="ico">!</span><div><b>${pending} agent action${pending > 1 ? "s" : ""} waiting for approval.</b> <span class="muted">claude-code wants to deploy llama-3.1-70b-instruct ($94.08/day).</span></div><a class="btn sm" href="#agents">Review</a></div>` : ""}
+  <div class="head-row"><div><h1>Overview</h1><p class="sub">GPU capacity and spend for <b>vision-team</b> across AWS and GCP.</p></div>
+  <div style="display:flex;gap:8px"><button class="btn" onclick="newWorkspace()">New workspace</button><button class="btn primary" onclick="newTraining()">New training run</button></div></div>
+  <div class="grid g4">
+    <div class="card tile"><div class="label">GPUs in use</div><div class="value">${used} <small>/ ${total} L4</small></div><div class="meter"><i style="width:${used / total * 100}%"></i></div><div class="note">Project quota: 4 of 4 used</div></div>
+    <div class="card tile"><div class="label">Spend this month</div><div class="value">$${month} <small>/ $1,000</small></div><div class="meter"><i style="width:${month / 10}%"></i></div><div class="note">On pace for $${Math.round(month / 14 * 31)}</div></div>
+    <div class="card tile"><div class="label">Idle GPU cost</div><div class="value">$${idle}</div><div class="note">${(idle / month * 100).toFixed(1)}% of spend · nobody was using these GPUs</div></div>
+    <div class="card tile"><div class="label">Saved with spot</div><div class="value">$286</div><div class="note">vs. the same work on on-demand GPUs</div></div>
+  </div>
+  <div class="grid g21 mt">
+    <div class="card"><h2>GPU capacity by cluster</h2>
+      ${legend([["Spot, in use", "var(--brand)"], ["On-demand, in use", "#c9c0ff"], ["Free", "var(--surface-3)"]])}
+      ${clusters.map(c => `<div class="cap"><div class="row1"><span><span class="cloud c-${c.cloud}">${c.id}</span> <span class="faint mono">${c.region}</span></span><span class="muted">${c.spot + c.ondemand} / ${c.total} GPUs · spot $${c.l4Spot}/h · on-demand $${c.l4OnDemand}/h</span></div>
+        <div class="bar">
+          <div style="flex:${c.spot};background:var(--brand)" data-tip="${c.id}: ${c.spot} spot L4 in use"></div>
+          <div style="flex:${c.ondemand};background:#c9c0ff" data-tip="${c.id}: ${c.ondemand} on-demand L4 in use"></div>
+          <div class="free" style="flex:${c.total - c.spot - c.ondemand}" data-tip="${c.id}: ${c.total - c.spot - c.ondemand} L4 free (scaled to zero, provisioned on demand)"></div>
+        </div></div>`).join("")}
+      <h2 style="margin-top:6px">Running now</h2>
+      <table><tr><th>Workload</th><th>Kind</th><th>Cluster</th><th>Status</th></tr>
+        <tr class="click" onclick="go('training/qwen-support-lora')"><td>qwen-support-lora</td><td class="muted">Training run</td><td>${cloudTag("gke-asia")}</td><td>${status("Running")}</td></tr>
+        <tr class="click" onclick="go('deployments/support-bot')"><td>support-bot</td><td class="muted">Deployment</td><td>${cloudTag("gke-asia")}</td><td>${status("Ready")}</td></tr>
+        <tr class="click" onclick="go('workspaces')"><td>alice-scratch</td><td class="muted">Workspace</td><td>${cloudTag("gke-asia")}</td><td>${status("Running")}</td></tr>
+        <tr class="click" onclick="go('workspaces')"><td>bob-eval</td><td class="muted">Workspace</td><td>${cloudTag("eks-apac")}</td><td>${status("Running")}</td></tr>
+      </table>
+    </div>
+    <div class="card"><h2>Activity</h2><div class="feed">
+      <div><span class="t">11:14</span><span class="who">claude-code</span> asked to deploy llama-3.1-70b-instruct <span class="pill">needs approval</span></div>
+      <div><span class="t">11:09</span><span class="who">claude-code</span> explained why llama-sql-qlora is pending</div>
+      <div><span class="t">10:47</span>qwen-support-lora <b>resumed</b> on gke-asia from step 1800 after a spot preemption on eks-apac</div>
+      <div><span class="t">10:45</span>Spot preemption notice on eks-apac node ip-10-2-41-7</div>
+      <div><span class="t">10:31</span>dave-notebook auto-stopped after 30 min idle</div>
+      <div><span class="t">10:02</span>alice started qwen-support-lora</div>
+      <div><span class="t">09:58</span><span class="who">cursor-agent</span> delete_bucket <b style="color:var(--critical)">denied</b> by policy</div>
+    </div></div>
+  </div>`;
+};
+
+pages.workspaces = () => `
+  <div class="head-row"><div><h1>Workspaces</h1><p class="sub">GPU notebooks and dev boxes. They stop on their own when idle; your files stay on the disk.</p></div>
+  <button class="btn primary" onclick="newWorkspace()">New workspace</button></div>
+  <div class="card tbl"><table>
+    <tr><th>Name</th><th>Interface</th><th>GPU</th><th>Cluster</th><th>Status</th><th>Idle</th><th>Cost so far</th><th></th></tr>
+    ${workspaces.map((w, i) => `<tr>
+      <td><b>${w.name}</b><div class="faint" style="font-size:12px">${w.owner} · ${w.storage} GiB disk${w.note ? " · " + w.note : ""}</div></td>
+      <td><span class="pill">${{ jupyter: "Jupyter", vscode: "VS Code", ssh: "SSH" }[w.iface]}</span></td>
+      <td class="mono">${w.pool === "l4-shared" ? "0.25× L4 (shared)" : "1× L4"}</td>
+      <td>${cloudTag(w.cluster)}</td>
+      <td>${status(w.state)}</td>
+      <td>${w.idle == null ? '<span class="faint">—</span>' : `<span class="${w.timeout - w.idle <= 10 ? "status s-warn" : ""}">${w.idle} min</span>${w.timeout - w.idle <= 10 ? `<div class="faint" style="font-size:11.5px">stops in ${w.timeout - w.idle} min</div>` : ""}`}</td>
+      <td class="mono">${money(w.cost)}</td>
+      <td style="text-align:right;white-space:nowrap">${w.state === "Running"
+        ? `<button class="btn sm" onclick="toast('Opening ${w.iface === "ssh" ? "SSH instructions" : w.iface === "vscode" ? "VS Code" : "JupyterLab"} for <b>${w.name}</b>…')">Open</button> <button class="btn sm" onclick="stopWs(${i})">Stop</button>`
+        : `<button class="btn sm" onclick="startWs(${i})">Start</button>`}</td>
+    </tr>`).join("")}
+  </table></div>
+  <div class="grid g3 mt">
+    <div class="card tile"><div class="label">Idle GPU-hours avoided this month</div><div class="value">41.5 h</div><div class="note">≈ $29.40 not spent</div></div>
+    <div class="card tile"><div class="label">Median time to start</div><div class="value">58 s</div><div class="note">Image already on node: 14 s</div></div>
+    <div class="card tile"><div class="label">Shared GPU note</div><div class="note" style="margin-top:6px;font-size:12.5px;color:var(--text-secondary)">Shared workspaces split one L4 by time-slicing. Memory is <b>not</b> isolated: a large model in one workspace can cause out-of-memory errors in another.</div></div>
+  </div>`;
+
+function stopWs(i) { const w = workspaces[i]; w.state = "Stopped"; w.idle = null; w.note = "Stopped by you · disk kept"; render(); toast(`Stopped <b>${w.name}</b>. GPU released, disk kept.`); }
+function startWs(i) { const w = workspaces[i]; w.state = "Running"; w.idle = 0; w.note = `restarting in ${w.zone} (disk lives there)`; render(); toast(`Starting <b>${w.name}</b> in ${w.zone}…`); }
+
+function newWorkspace() {
+  let iface = "jupyter", pool = "l4-shared";
+  const draw = () => {
+    const rate = pool === "l4-shared" ? 0.09 : 0.29;
+    openModal(`<h3>New workspace</h3><p class="muted" style="margin:0">A GPU environment for you. It stops when idle and keeps your files.</p>
+    <div class="field"><label>Name</label><input id="wsname" value="alice-experiment"></div>
+    <div class="field"><label>Interface</label><div class="seg">
+      ${[["jupyter", "Jupyter", "JupyterLab in the browser"], ["vscode", "VS Code", "VS Code in the browser"], ["ssh", "SSH", "Your editor over SSH"]].map(([k, n, d]) => `<button class="${iface === k ? "on" : ""}" data-iface="${k}">${n}<small>${d}</small></button>`).join("")}
+    </div></div>
+    <div class="field"><label>GPU</label><div class="seg">
+      <button class="${pool === "l4-shared" ? "on" : ""}" data-pool="l4-shared">0.25× L4, shared<small>Cheapest. Good for exploring.</small></button>
+      <button class="${pool === "l4-full" ? "on" : ""}" data-pool="l4-full">1× L4<small>24 GB, all yours.</small></button>
+    </div></div>
+    <div class="grid g3" style="gap:12px">
+      <div class="field"><label>Image</label><select><option>pytorch-cuda 2.x</option><option>vllm-dev</option><option>custom…</option></select></div>
+      <div class="field"><label>Disk</label><select><option>50 GiB</option><option>100 GiB</option></select></div>
+      <div class="field"><label>Stop when idle for</label><select><option>30 min</option><option>1 hour</option><option>2 hours</option></select></div>
+    </div>
+    <div class="actions"><span class="est">≈ <b>$${rate.toFixed(2)}/hour</b> while running · spot on gke-asia</span><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="wsgo">Create workspace</button></div>`);
+    $("#modal").querySelectorAll("[data-iface]").forEach(b => b.onclick = () => { iface = b.dataset.iface; draw(); });
+    $("#modal").querySelectorAll("[data-pool]").forEach(b => b.onclick = () => { pool = b.dataset.pool; draw(); });
+    $("#wsgo").onclick = () => {
+      const name = $("#wsname").value || "workspace";
+      workspaces.unshift({ name, owner: "alice", iface, pool, cluster: "gke-asia", zone: "asia-southeast1-b", state: "Pending", idle: null, timeout: 30, cost: 0, storage: 50, note: "provisioning a GPU node…" });
+      closeModal(); go("workspaces"); toast(`Creating <b>${esc(name)}</b> on gke-asia…`);
+      setTimeout(() => { const w = workspaces.find(x => x.name === name); if (w) { w.state = "Running"; w.idle = 0; w.note = "ready"; if (location.hash === "#workspaces") render(); toast(`<b>${esc(name)}</b> is ready.`); } }, 2500);
+    };
+  };
+  draw();
+}
+
+pages.training = (sub) => {
+  if (sub) return trainingDetail(runs.find(r => r.name === sub) || runs[0]);
+  return `<div class="head-row"><div><h1>Training runs</h1><p class="sub">Fine-tuning jobs. Spot GPUs by default; Nebula saves checkpoints and resumes after a preemption.</p></div>
+  <button class="btn primary" onclick="newTraining()">New training run</button></div>
+  <div class="card tbl"><table>
+    <tr><th>Name</th><th>Base model</th><th>Progress</th><th>Cluster</th><th>Status</th><th>Attempts</th><th>Cost</th><th>By</th></tr>
+    ${runs.map(r => `<tr class="click" onclick="go('training/${r.name}')">
+      <td><b>${r.name}</b></td><td class="mono">${r.base} · ${r.method}</td>
+      <td style="width:160px"><div class="meter" style="margin:0"><i style="width:${r.step / r.steps * 100}%;background:${r.state === "Failed" ? "var(--critical)" : "var(--brand)"}"></i></div><span class="faint mono" style="font-size:11px">${r.step} / ${r.steps} steps</span></td>
+      <td>${cloudTag(r.cluster)}</td><td>${status(r.state)}</td>
+      <td class="mono">${r.attempts}${r.attempts > 1 ? ' <span class="pill">preempted</span>' : ""}</td>
+      <td class="mono">${r.cost ? money(r.cost) : "—"}</td><td class="muted">${r.by}</td></tr>`).join("")}
+  </table></div>`;
+};
+
+function trainingDetail(r) {
+  const steps = Array.from({ length: 50 }, (_, i) => i * 50);
+  const loss = steps.map((s, i) => s > r.step ? null : +(2.4 * Math.exp(-s / 900) + 0.55 + Math.sin(i * 1.7) * 0.04).toFixed(3));
+  let body = "";
+  if (r.state === "Pending") {
+    body = `<div class="card"><h2>Why is this pending?</h2><p>${r.pendingWhy}</p>
+      <div class="kv"><dt>Kueue</dt><dd class="mono">Workload is inadmissible: ClusterQueue vision-team: insufficient quota for nvidia.com/gpu (requested 1, used 4/4)</dd>
+      <dt>Options</dt><dd>Wait · stop a workspace · ask an admin to borrow from the shared cohort</dd></div></div>`;
+  } else if (r.state === "Failed") {
+    body = `<div class="card"><h2>Failure</h2><p>${r.failWhy}</p></div>`;
+  } else {
+    body = `
+    <div class="grid g4">
+      <div class="card tile"><div class="label">Progress</div><div class="value">${Math.round(r.step / r.steps * 100)}%</div><div class="note">${r.step} / ${r.steps} steps${r.state === "Running" ? " · ≈ 52 min left" : ""}</div></div>
+      <div class="card tile"><div class="label">Cost so far</div><div class="value">${money(r.cost)}</div><div class="note">On-demand would be ${money(r.onDemandCost)}</div></div>
+      <div class="card tile"><div class="label">Progress lost to preemption</div><div class="value">${r.attempts > 1 ? "4 min" : "0"}</div><div class="note">${r.attempts > 1 ? "Steps 1800–1846 redone" : "No preemptions"}</div></div>
+      <div class="card tile"><div class="label">Checkpoint interval</div><div class="value">12 min</div><div class="note">Auto: write 40 s, mean 3.1 h between preemptions</div></div>
+    </div>
+    <div class="grid g21 mt">
+      <div class="card"><h2>Training loss by step</h2>${legend([["Training loss", "var(--brand)", "ln"]])}
+        ${lineChart({ series: [{ name: "loss", color: "var(--brand)", data: loss, fmt: v => v.toFixed(3) }], labels: steps.map(String), yMax: 3, markers: r.attempts > 1 ? [{ i: 36, label: "preempted → resumed on gke-asia" }] : [] })}
+      </div>
+      <div class="card"><h2>Attempts</h2><div class="tl">
+        ${r.attempts > 1 ? `
+        <div class="ev" style="--c:var(--aws)"><div class="t">10:02</div>Placed on <b>eks-apac</b> (spot L4). Score $1.31 beat gke-asia $1.38: dataset is in S3.</div>
+        <div class="ev" style="--c:var(--warning)"><div class="t">10:45</div>Spot preemption notice (2 min). Final checkpoint at step 1800 written in 38 s.</div>
+        <div class="ev" style="--c:var(--critical)"><div class="t">10:47</div>Node reclaimed. eks-apac has no spot L4 left.</div>
+        <div class="ev" style="--c:var(--gcp)"><div class="t">10:47</div>Re-placed on <b>gke-asia</b>. Copied checkpoint (2.1 GB, $0.19 egress).</div>
+        <div class="ev" style="--c:var(--good)"><div class="t">10:49</div>Resumed from step 1800 with optimizer, RNG and dataloader state.</div>`
+        : `<div class="ev" style="--c:var(--good)"><div class="t">${r.started}</div>Ran on ${r.cluster} without interruption.</div>`}
+      </div></div>
+    </div>
+    <div class="card mt tbl"><h2 style="padding:8px 10px 0">Checkpoints</h2><table>
+      <tr><th>Step</th><th>Location</th><th>Size</th><th>Written</th></tr>
+      ${[2400, 2100, 1800, 1500].filter(s => s <= r.step).map((s, i) => `<tr><td class="mono">${s}</td><td class="mono">${s >= 1800 && r.attempts > 1 ? "gs://nebula-vision-checkpoints" : "s3://nebula-vision-checkpoints"}/${r.name}/step-${s}</td><td class="mono">2.1 GB</td><td class="muted">${["11:38", "11:26", "10:45", "10:33"][i]}</td></tr>`).join("")}
+    </table></div>`;
+  }
+  return `<div class="crumbs" style="margin-bottom:10px"><a href="#training" class="muted">Training runs</a> / <b>${r.name}</b></div>
+    <div class="head-row"><div><h1>${r.name} ${status(r.state)}</h1><p class="sub mono">${r.base} · ${r.method} · 1× L4 · by ${r.by}</p></div>
+    <div style="display:flex;gap:8px">${r.state === "Succeeded" ? `<button class="btn primary" onclick="toast('Opening deploy form with this model…')">Deploy this model</button>` : ""}<button class="btn" onclick="toast('Logs would stream here.')">Logs</button>${r.state === "Running" || r.state === "Pending" ? `<button class="btn danger" onclick="toast('Run cancelled (prototype).')">Cancel</button>` : ""}</div></div>
+    ${body}`;
+}
+
+function newTraining() {
+  openModal(`<h3>New training run</h3><p class="muted" style="margin:0">Fine-tune a model. Nebula picks the cheapest place to run it.</p>
+    <div class="grid g2" style="gap:12px">
+      <div class="field"><label>Name</label><input value="qwen-support-lora-v2"></div>
+      <div class="field"><label>Base model</label><select><option>qwen3-8b</option><option>llama-3.1-8b</option><option>mistral-7b</option></select></div>
+      <div class="field"><label>Dataset</label><input class="mono" value="s3://nebula-vision-support-tickets/v4"></div>
+      <div class="field"><label>Method</label><select><option>QLoRA (1× L4)</option><option>LoRA (1× L4)</option></select></div>
+      <div class="field"><label>GPU pool</label><select><option>l4-spot (fallback: l4-ondemand)</option><option>l4-ondemand</option></select></div>
+      <div class="field"><label>Your estimate</label><select><option>about 3 hours</option><option>about 1 hour</option><option>about 8 hours</option></select></div>
+    </div>
+    <div id="dry"></div>
+    <div class="actions"><span class="est" id="drynote">Run a dry run to see cost and placement.</span><button class="btn" onclick="closeModal()">Cancel</button><button class="btn" onclick="dryRun()">Dry run</button><button class="btn primary" onclick="submitTraining()">Submit</button></div>`);
+}
+function dryRun() {
+  const rows = [
+    { c: "eks-apac", gpu: 0.34 * 3, egress: 0, wait: 0.05, pre: 0.21, note: "dataset already in S3" },
+    { c: "gke-asia", gpu: 0.29 * 3, egress: 0.48, wait: 0.02, pre: 0.14, note: "5.3 GB dataset must be copied" },
+  ].map(r => ({ ...r, total: r.gpu + r.egress + r.wait + r.pre })).sort((a, b) => a.total - b.total);
+  $("#dry").innerHTML = `<div class="dry"><div class="muted" style="font-size:12.5px;margin-bottom:6px">Placement score: lower is better. Estimates for 3 h on a spot L4.</div><table>
+    <tr><th>Cluster</th><th>GPU</th><th>Data transfer</th><th>Queue wait</th><th>Preemption risk</th><th>Total</th></tr>
+    ${rows.map((r, i) => `<tr class="${i === 0 ? "win" : ""}"><td>${cloudTag(r.c)} ${i === 0 ? '<span class="pill">chosen</span>' : ""}<div class="faint" style="font-size:11.5px">${r.note}</div></td><td class="mono">${money(r.gpu)}</td><td class="mono">${money(r.egress)}</td><td class="mono">${money(r.wait)}</td><td class="mono">${money(r.pre)}</td><td class="mono"><b>${money(r.total)}</b></td></tr>`).join("")}
+  </table></div>`;
+  $("#drynote").innerHTML = `Estimated <b>${money(rows[0].total)}</b> · under the $20 approval threshold`;
+}
+function submitTraining() {
+  runs.unshift({ name: "qwen-support-lora-v2", base: "qwen3-8b", method: "QLoRA", state: "Pending", step: 0, steps: 3000, cluster: "eks-apac", attempts: 0, cost: 0, onDemandCost: 0, started: "now", by: "alice", pendingWhy: "Waiting for a spot L4 node on eks-apac (Karpenter is provisioning, usually 2–4 min). Falls back to l4-ondemand after 5 min." });
+  closeModal(); go("training"); toast("Submitted <b>qwen-support-lora-v2</b>. Placed on eks-apac.");
+}
+
+pages.deployments = (sub) => {
+  if (sub) return deploymentDetail(deployments.find(d => d.name === sub) || deployments[0]);
+  return `<div class="head-row"><div><h1>Deployments</h1><p class="sub">Models served with vLLM. Interactive endpoints keep a warm replica; batch endpoints scale to zero.</p></div>
+  <button class="btn primary" onclick="toast('Deploy form: model, tier, GPU pool, SLO (prototype).')">Deploy a model</button></div>
+  <div class="card tbl"><table>
+    <tr><th>Name</th><th>Model</th><th>Tier</th><th>Replicas</th><th>TTFT p95</th><th>Cluster</th><th>Status</th><th>Cost / 1M tokens</th></tr>
+    ${deployments.map(d => `<tr class="click" onclick="go('deployments/${d.name}')">
+      <td><b>${d.name}</b></td><td class="mono">${d.model}:${d.rev}</td><td><span class="pill">${d.tier}</span></td>
+      <td class="mono">${d.replicas} <span class="faint">(${d.min}–${d.max})</span></td>
+      <td>${d.ttft ? `<span class="status s-good">${d.ttft} ms</span> <span class="faint" style="font-size:12px">SLO ${d.slo}</span>` : '<span class="faint">—</span>'}</td>
+      <td>${cloudTag(d.cluster)}</td><td>${status(d.state)}</td><td class="mono">${money(d.costM)}</td></tr>`).join("")}
+  </table></div>`;
+};
+
+function deploymentDetail(d) {
+  if (!d.ttft) return `<div class="crumbs" style="margin-bottom:10px"><a href="#deployments" class="muted">Deployments</a> / <b>${d.name}</b></div><h1>${d.name} ${status(d.state)}</h1><p class="sub">Batch tier: no replicas until a request arrives. Cold start p50 is <b>47 s</b> with the NVMe weight cache (was 3 min 12 s).</p><button class="btn primary" onclick="toast('Sent a warm-up request. Scaling 0 → 1…')">Wake up</button>`;
+  return `<div class="crumbs" style="margin-bottom:10px"><a href="#deployments" class="muted">Deployments</a> / <b>${d.name}</b></div>
+  <div class="head-row"><div><h1>${d.name} ${status(d.state)}</h1><p class="sub mono">${d.model}:${d.rev} · vLLM · ${d.tier} · https://api.nebula.dev/v1/vision-team/${d.name}</p></div>
+  <div style="display:flex;gap:8px"><button class="btn" onclick="toast('Canary rollout: 10% → 50% → 100% (prototype).')">Roll out new version</button><button class="btn" onclick="toast('Copied OpenAI-compatible curl example.')">Copy API example</button></div></div>
+  <div class="grid g4">
+    <div class="card tile"><div class="label">TTFT p95 (time to first token)</div><div class="value">${d.ttft} <small>ms</small></div><div class="note"><span class="status s-good">within SLO of ${d.slo} ms</span></div></div>
+    <div class="card tile"><div class="label">TPOT p95 (time per output token)</div><div class="value">${d.tpot} <small>ms</small></div><div class="note">≈ ${Math.round(1000 / d.tpot)} tokens/s per request</div></div>
+    <div class="card tile"><div class="label">Requests</div><div class="value">${d.rps} <small>/ s</small></div><div class="note">${d.replicas} replicas (min ${d.min}, max ${d.max})</div></div>
+    <div class="card tile"><div class="label">Cost per 1M tokens</div><div class="value">${money(d.costM)}</div><div class="note">Spot L4 · incl. idle warm replica</div></div>
+  </div>
+  <div class="tabs" style="margin-top:20px" id="dtabs"><button class="on" data-t="metrics">Metrics</button><button data-t="play">Playground</button></div>
+  <div id="dtab"></div>`;
+}
+function deploymentTabs(d) {
+  const mins = Array.from({ length: 60 }, (_, i) => `${String(10 + Math.floor((i + 20) / 60)).padStart(2, "0")}:${String((i + 20) % 60).padStart(2, "0")}`);
+  const load = mins.map((_, i) => i < 15 ? 2 : i < 30 ? 2 + (i - 15) * 0.7 : i < 45 ? 12.5 : Math.max(3, 12.5 - (i - 45) * 0.8));
+  const reps = load.map((l, i) => { const lag = load[Math.max(0, i - 3)]; return lag > 9 ? 3 : lag > 5 ? 2 : 1; });
+  const ttft = load.map((l, i) => Math.round(380 + l * 28 + (reps[i] < Math.ceil(l / 4.5) ? 260 : 0) + Math.sin(i) * 25));
+  const kv = load.map((l, i) => Math.min(96, Math.round(l / reps[i] * 13 + 8)));
+  const views = {
+    metrics: () => `<div class="grid g2">
+      <div class="card"><h2>TTFT p95 per minute (ms)</h2>${legend([["TTFT p95", "var(--brand)", "ln"], ["SLO", "var(--critical)", "dash"]])}${lineChart({ series: [{ name: "TTFT p95", color: "var(--brand)", data: ttft, fmt: v => v + " ms" }], labels: mins, yMax: 1000, ref: { v: 800, label: "SLO 800 ms" } })}</div>
+      <div class="card"><h2>Requests per second</h2>${lineChart({ series: [{ name: "req/s", color: "var(--brand)", data: load.map(v => +v.toFixed(1)) }], labels: mins, yMax: 16 })}</div>
+      <div class="card"><h2>Replicas</h2><p class="faint" style="margin:-6px 0 8px;font-size:12px">Scaled by KEDA on vLLM queue depth and KV-cache use, not CPU</p>${lineChart({ series: [{ name: "replicas", color: "var(--brand)", data: reps, step: true }], labels: mins, yMax: 4 })}</div>
+      <div class="card"><h2>KV-cache use per replica (%)</h2>${lineChart({ series: [{ name: "KV cache", color: "var(--brand)", data: kv, fmt: v => v + "%" }], labels: mins, yMax: 100, yUnit: "%" })}</div>
+    </div>`,
+    play: () => `<div class="grid g21"><div class="card chat"><div class="msgs" id="msgs"><div class="msg a">Hi! I'm support-bot (qwen3-8b-support:v3). Ask me something a customer might ask.<span class="meta">system</span></div></div>
+      <form id="chatf"><input id="chatin" placeholder="e.g. How do I reset my password?" autocomplete="off"><button class="btn primary">Send</button></form></div>
+      <div class="card"><h2>Request settings</h2><div class="kv"><dt>Temperature</dt><dd class="mono">0.3</dd><dt>Max tokens</dt><dd class="mono">512</dd><dt>Routed to</dt><dd class="mono">replica-2 (prefix cached)</dd><dt>Gateway</dt><dd class="mono">inference-gateway / support-bot</dd></div>
+      <p class="faint" style="font-size:12px;margin-top:14px">The playground calls the same OpenAI-compatible endpoint your apps use.</p></div></div>`,
+  };
+  const show = t => {
+    $("#dtabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+    $("#dtab").innerHTML = views[t]();
+    if (t === "play") $("#chatf").onsubmit = e => { e.preventDefault(); chat(); };
+  };
+  $("#dtabs").querySelectorAll("button").forEach(b => b.onclick = () => show(b.dataset.t));
+  show("metrics");
+}
+function chat() {
+  const inp = $("#chatin"), q = inp.value.trim(); if (!q) return; inp.value = "";
+  const box = $("#msgs");
+  box.insertAdjacentHTML("beforeend", `<div class="msg u">${esc(q)}</div>`);
+  const answer = /password/i.test(q)
+    ? "To reset your password, open Settings → Security and choose \"Reset password\". We'll email you a link that works for 30 minutes. If the email doesn't arrive, check your spam folder or contact support."
+    : "Thanks for reaching out! I can help with that. Could you share your order number or the email on your account so I can look into it?";
+  const el = document.createElement("div"); el.className = "msg a"; box.appendChild(el);
+  const ttft = 420 + Math.round(Math.random() * 300); let i = 0; const t0 = performance.now();
+  setTimeout(() => {
+    const words = answer.split(" ");
+    const h = setInterval(() => {
+      el.textContent = words.slice(0, ++i).join(" ");
+      box.scrollTop = box.scrollHeight;
+      if (i >= words.length) { clearInterval(h); el.insertAdjacentHTML("beforeend", `<span class="meta">TTFT ${ttft} ms · ${Math.round(words.length * 1.3)} tokens · ${Math.round(performance.now() - t0)} ms total · replica-2</span>`); }
+    }, 38);
+  }, ttft);
+}
+
+pages.agents = () => {
+  const pend = approvals.filter(a => a.state === "pending");
+  return `<h1>Agents</h1><p class="sub">AI agents act through Nebula's MCP server, on behalf of a person, with the same policies and budgets. Costly actions wait for a human.</p>
+  <div class="grid g21">
+    <div>
+      <h2>Waiting for approval ${pend.length ? `<span class="pill">${pend.length}</span>` : ""}</h2>
+      ${approvals.map((a, i) => `<div class="approval ${a.state !== "pending" ? "done" : ""}">
+        <div class="row"><span class="who mono">${a.agent}</span><span class="faint">on behalf of</span><b>${a.onBehalf}</b><span class="faint mono">· ${a.tool} · ${a.id}</span>
+        ${a.state === "pending" ? `<button class="btn sm" onclick="decide(${i},'denied')">Deny</button><button class="btn sm primary" onclick="decide(${i},'approved')">Approve</button>` : `<span class="status ${a.state === "approved" ? "s-good" : "s-bad"}" style="margin-left:auto">${a.state} by alice</span>`}</div>
+        <div style="margin-top:8px;font-size:14px">${a.summary}</div>
+        <dl class="kv"><dt>Estimated cost</dt><dd class="mono">${a.cost}</dd><dt>Why approval</dt><dd>${a.reason} (${a.threshold})</dd><dt>Placement</dt><dd>${a.placement}</dd></dl>
+      </div>`).join("")}
+      <h2 style="margin-top:22px">Audit log</h2>
+      <div class="card tbl"><table><tr><th>Time</th><th>Actor</th><th>For</th><th>Tool</th><th>Arguments</th><th>Result</th></tr>
+        ${audit.map(e => `<tr><td class="mono faint">${e.t}</td><td class="mono ${e.actor === "nebula" ? "muted" : "who"}">${e.actor}</td><td class="muted">${e.onBehalf}</td><td class="mono">${e.tool}</td><td class="mono muted">${e.args}</td><td><span class="status ${e.s}">${e.result}</span></td></tr>`).join("")}
+      </table></div>
+    </div>
+    <div>
+      <div class="card"><h2>Example: an agent on call</h2><div class="tr">
+        <div class="q"><span class="faint">bob → claude-code</span><br>Why hasn't my llama-sql-qlora job started?</div>
+        <div class="call">→ nebula.explain_why_pending(run="llama-sql-qlora")</div>
+        <div class="ans">The project's GPU quota is full (4 of 4 L4 in use). bob-eval has been idle 24 min and auto-stops in 6 min, which frees one GPU. Want me to stop it now?</div>
+        <div class="q" style="margin-top:8px">Yes, and also put up a 70B model for the SQL team to compare.</div>
+        <div class="call">→ nebula.stop_workspace(name="bob-eval") ✓</div>
+        <div class="call">→ nebula.deploy_model(model="llama-3.1-70b-instruct", gpus=4, dry_run=true)</div>
+        <div class="call">→ nebula.deploy_model(…, dry_run=false, idempotency_key="b7f2…")</div>
+        <div class="ans">Stopped bob-eval; your job will start in about a minute. The 70B deployment would cost about $94/day, so it needs approval. I've requested it (apr-0142).</div>
+      </div></div>
+      <div class="card mt"><h2>MCP tools</h2><table>
+        <tr><th>Tool</th><th>Kind</th></tr>
+        ${[["list_gpu_capacity", "read"], ["get_status", "read"], ["explain_why_pending", "read"], ["get_costs", "read"], ["start_workspace / stop_workspace", "write"], ["submit_training_run", "write · dry-run"], ["deploy_model", "write · dry-run"], ["scale_deployment", "write · dry-run"]].map(([t, k]) => `<tr><td class="mono">${t}</td><td class="muted">${k}</td></tr>`).join("")}
+      </table><p class="faint" style="font-size:12px;margin:10px 0 0">No kubectl pass-through. Writes need an idempotency key.</p></div>
+    </div>
+  </div>`;
+};
+function decide(i, verdict) {
+  approvals[i].state = verdict;
+  audit.unshift({ t: new Date().toTimeString().slice(0, 8), actor: "alice", onBehalf: "—", tool: `approval ${approvals[i].id}`, args: approvals[i].tool, result: verdict, s: verdict === "approved" ? "s-good" : "s-bad" });
+  renderNav(); render();
+  toast(verdict === "approved" ? `Approved <b>${approvals[i].id}</b>. The agent's request is running.` : `Denied <b>${approvals[i].id}</b>. The agent was told why.`);
+}
+
+pages.cost = () => {
+  const keys = Object.keys(spend);
+  const sum = k => spend[k].reduce((a, b) => a + b, 0);
+  const total = keys.reduce((a, k) => a + sum(k), 0);
+  const projects = [["vision-team", total, 1000], ["sql-team", 233, 600], ["research", 518, 1500]];
+  return `<h1>Cost</h1><p class="sub">Where GPU money goes, from cloud billing data allocated by GPU-seconds. December 1–14.</p>
+  <div class="grid g4">
+    ${keys.map(k => `<div class="card tile"><div class="label"><span class="legend" style="display:inline-flex;margin:0"><span><i style="--c:${spendColors[k]}"></i>${k}</span></span></div><div class="value">$${sum(k)}</div><div class="note">${(sum(k) / total * 100).toFixed(0)}% of $${total}</div></div>`).join("")}
+  </div>
+  <div class="card mt"><h2>Daily spend by kind of work (USD)</h2>
+    ${legend(keys.map(k => [k, spendColors[k]]))}
+    ${stackedBars({ labels: days, data: spend, colors: spendColors })}
+    <p class="faint" style="font-size:12px;margin:6px 0 0">Idle = GPU time paid for but not used by any workload. It is the cost nobody owns.</p>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card tbl"><h2 style="padding:8px 10px 0">By project</h2><table><tr><th>Project</th><th>Spent</th><th>Budget</th><th style="width:40%">Used</th></tr>
+      ${projects.map(([p, s, b]) => `<tr><td>${p}</td><td class="mono">$${s}</td><td class="mono faint">$${b}</td><td><div class="meter" style="margin:0"><i style="width:${s / b * 100}%"></i></div></td></tr>`).join("")}
+    </table></div>
+    <div class="card tbl"><h2 style="padding:8px 10px 0">Most expensive workloads</h2><table><tr><th>Workload</th><th>Kind</th><th>Cloud</th><th>Cost</th></tr>
+      <tr><td>support-bot</td><td class="muted">Deployment</td><td>${cloudTag("gke-asia")}</td><td class="mono">$171.00</td></tr>
+      <tr><td>qwen-summarize-v2</td><td class="muted">Training</td><td>${cloudTag("eks-apac")}</td><td class="mono">$31.12</td></tr>
+      <tr><td>bob-eval</td><td class="muted">Workspace</td><td>${cloudTag("eks-apac")}</td><td class="mono">$24.80</td></tr>
+      <tr><td>sql-copilot</td><td class="muted">Deployment</td><td>${cloudTag("eks-apac")}</td><td class="mono">$12.40</td></tr>
+    </table></div>
+  </div>`;
+};
+
+pages.resources = () => `
+  <div class="head-row"><div><h1>Resources</h1><p class="sub">Buckets and databases for your project, created through Crossplane. No cloud console needed.</p></div>
+  <button class="btn primary" onclick="newResource()">New resource</button></div>
+  <div class="card tbl"><table><tr><th>Kind</th><th>Name</th><th>Cloud</th><th>Details</th><th>Size</th><th>Status</th></tr>
+    ${resources.map(r => `<tr><td><span class="pill">${r.kind}</span></td><td><b>${r.name}</b></td><td><span class="cloud c-${r.cloud}">${r.cloud.toUpperCase()}</span></td><td class="mono muted">${r.detail}</td><td class="mono">${r.size}</td><td>${status(r.state)}</td></tr>`).join("")}
+  </table></div>
+  <p class="faint" style="font-size:12.5px;margin-top:12px">Credentials are delivered to workloads through workload identity. There are no access keys to copy.</p>`;
+function newResource() {
+  openModal(`<h3>New resource</h3>
+    <div class="field"><label>Kind</label><div class="seg"><button class="on">Bucket<small>S3 or GCS</small></button><button>Postgres<small>RDS or Cloud SQL</small></button></div></div>
+    <div class="field"><label>Name</label><input id="rname" value="eval-datasets"></div>
+    <div class="field"><label>Cloud</label><select id="rcloud"><option value="gcp">Same cloud as most of my GPU work (GCP)</option><option value="aws">AWS</option><option value="gcp">GCP</option></select></div>
+    <div class="actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="createResource()">Create</button></div>`);
+}
+function createResource() {
+  const name = $("#rname").value || "bucket", cloud = $("#rcloud").value;
+  resources.unshift({ kind: "Bucket", name, cloud, detail: (cloud === "aws" ? "s3://" : "gs://") + "nebula-vision-" + name, state: "Provisioning", size: "—" });
+  closeModal(); render(); toast(`Creating bucket <b>${esc(name)}</b>…`);
+  setTimeout(() => { resources[0].state = "Ready"; resources[0].size = "0 B"; if (location.hash === "#resources") render(); }, 2200);
+}
+
+/* ---------------- Router ---------------- */
+const navItems = [
+  ["overview", "Overview", "◎"], ["workspaces", "Workspaces", "▣"], ["training", "Training runs", "↗"], ["deployments", "Deployments", "⇄"],
+  ["agents", "Agents", "✦"], ["cost", "Cost", "$"], ["resources", "Resources", "▤"],
+];
+function renderNav() {
+  const cur = (location.hash.slice(1) || "overview").split("/")[0];
+  const pend = approvals.filter(a => a.state === "pending").length;
+  $("#nav").innerHTML = navItems.map(([k, n, ic], i) => `${i === 4 ? '<div class="sep"></div>' : ""}<a href="#${k}" class="${cur === k ? "on" : ""}"><span style="width:16px;text-align:center;opacity:.8">${ic}</span>${n}${k === "agents" && pend ? `<span class="badge">${pend}</span>` : ""}</a>`).join("");
+}
+function go(h) { location.hash = h; }
+function render() {
+  const [page, sub] = (location.hash.slice(1) || "overview").split("/");
+  const fn = pages[page] || pages.overview;
+  const title = (navItems.find(n => n[0] === page) || navItems[0])[1];
+  $("#crumbs").innerHTML = `vision-team / <b>${title}</b>`;
+  $("#page").innerHTML = fn(sub);
+  if (page === "deployments" && sub) { const d = deployments.find(x => x.name === sub); if (d && d.ttft) deploymentTabs(d); }
+  renderNav();
+}
+addEventListener("hashchange", () => { render(); $(".main").scrollTop = 0; });
+render();
+</script>
+</body>
+</html>
