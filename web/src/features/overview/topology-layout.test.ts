@@ -69,7 +69,7 @@ describe("layoutTopology", () => {
     );
     expect(t.spokes.map((s) => s.cluster.name)).toEqual(["s1", "s2"]);
     expect(t.spokes[1]?.top).toBeGreaterThan((t.spokes[0]?.top ?? 0) + 128);
-    expect(t.hub.top + t.hubGeometry.height / 2).toBe(t.height / 2);
+    expect(t.hub.top + t.hub.frame.height / 2).toBe(t.height / 2);
   });
 
   it("marks a spoke that stopped pulling as disconnected, with its last-seen age", () => {

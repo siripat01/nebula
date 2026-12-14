@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { clouds, type Tone } from "@/lib/registries";
 import { cn } from "@/lib/utils";
 import {
-  type Chip,
   describeTopology,
   layoutTopology,
   MAX_MAP_SPOKES,
+  type PlacedChip,
   type SpokeNode,
 } from "./topology-layout";
 import { TopologyTable } from "./topology-table";
@@ -20,12 +20,12 @@ const chipClass: Record<Tone | "more", { rect: string; text: string }> = {
   more: { rect: "fill-rule", text: "fill-muted" },
 };
 
-function ChipShape({ chip, y }: { chip: Chip; y: number }) {
+function ChipShape({ chip }: { chip: PlacedChip }) {
   const { rect, text } = chipClass[chip.tone];
   return (
     <g>
-      <rect x={chip.x} y={y} width={chip.width} height={30} rx={6} className={rect} />
-      <text x={chip.x + 12} y={y + 20} className={text}>
+      <rect x={chip.x} y={chip.y} width={chip.width} height={chip.height} rx={6} className={rect} />
+      <text x={chip.textX} y={chip.textY} className={text}>
         {chip.label}
       </text>
     </g>
@@ -33,44 +33,52 @@ function ChipShape({ chip, y }: { chip: Chip; y: number }) {
 }
 
 function SpokeCard({ node }: { node: SpokeNode }) {
-  const { top, cluster, disconnected } = node;
-  const x = 430;
+  const { top, cluster, disconnected, frame } = node;
   return (
     <g>
       <rect
-        x={x}
+        x={frame.x}
         y={top}
-        width={390}
-        height={128}
+        width={frame.width}
+        height={frame.height}
         rx={12}
         className={cn("fill-canvas", disconnected ? "stroke-bad" : "stroke-rule")}
         strokeDasharray={disconnected ? "6 4" : undefined}
       />
       <circle
-        cx={x + 22}
-        cy={top + 26}
+        cx={frame.dot.x}
+        cy={frame.dot.y}
         r={5}
-        className={cn(
-          cluster.cloud === "gcp" ? "fill-gcp" : "fill-aws",
-          disconnected && "opacity-40",
-        )}
+        style={{ fill: clouds[cluster.cloud].colorVar }}
+        className={cn(disconnected && "opacity-40")}
       />
-      <text x={x + 34} y={top + 31} className="fill-ink font-display text-base font-semibold">
+      <text
+        x={frame.title.x}
+        y={frame.title.y}
+        className="fill-ink font-display text-base font-semibold"
+      >
         {node.title}
       </text>
       <text
-        x={x + 372}
-        y={top + 31}
+        x={frame.stats.x}
+        y={frame.stats.y}
         textAnchor="end"
         className={disconnected ? "fill-bad font-medium" : "fill-muted"}
       >
         {node.stats}
       </text>
       {node.chips.map((chip) => (
-        <ChipShape key={chip.key} chip={{ ...chip, x: chip.x + x }} y={top + 48} />
+        <ChipShape key={chip.key} chip={chip} />
       ))}
-      <rect x={x + 20} y={top + 86} width={350} height={28} rx={6} className="fill-surface" />
-      <text x={x + 32} y={top + 105} className="fill-muted">
+      <rect
+        x={frame.queueBox.x}
+        y={frame.queueBox.y}
+        width={frame.queueBox.width}
+        height={frame.queueBox.height}
+        rx={6}
+        className="fill-surface"
+      />
+      <text x={frame.queueText.x} y={frame.queueText.y} className="fill-muted">
         {node.queue}
       </text>
     </g>
@@ -90,7 +98,7 @@ export function TopologyMap({ clusters, workloads, now }: TopologyMapProps) {
   const topology = layoutTopology(clusters, workloads, now);
   const tooMany = topology.spokes.length > MAX_MAP_SPOKES;
   const table = asTable || tooMany;
-  const { hub, hubGeometry } = topology;
+  const { hub } = topology;
 
   return (
     <section
@@ -137,27 +145,25 @@ export function TopologyMap({ clusters, workloads, now }: TopologyMapProps) {
             ))}
           </g>
           <rect
-            x={hubGeometry.x}
+            x={hub.frame.x}
             y={hub.top}
-            width={hubGeometry.width}
-            height={hubGeometry.height}
+            width={hub.frame.width}
+            height={hub.frame.height}
             rx={12}
             className="fill-ink"
           />
           <text
-            x={hubGeometry.x + 20}
-            y={hub.top + 32}
+            x={hub.title.x}
+            y={hub.title.y}
             className="fill-on-ink font-display text-base font-semibold"
           >
-            Hub
+            {hub.title.text}
           </text>
-          <text x={hubGeometry.x + 20} y={hub.top + 54} className="fill-on-ink-dim">
-            {hub.cluster
-              ? `${clouds[hub.cluster.cloud].label} ${hub.cluster.region}`
-              : "Not connected"}
+          <text x={hub.region.x} y={hub.region.y} className="fill-on-ink-dim">
+            {hub.region.text}
           </text>
-          <text x={hubGeometry.x + 20} y={hub.top + 86} className="fill-on-ink-soft">
-            API, placement, cost
+          <text x={hub.note.x} y={hub.note.y} className="fill-on-ink-soft">
+            {hub.note.text}
           </text>
           {topology.spokes.map((node) => (
             <SpokeCard key={node.cluster.name} node={node} />

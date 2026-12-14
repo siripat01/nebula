@@ -7,14 +7,33 @@ export const MAX_MAP_SPOKES = 4;
 
 // Geometry in SVG user units, taken from prototype/directions/hybrid.html.
 const PAD = 8;
-const HUB = { x: 40, width: 195, height: 110 };
-const SPOKE = { x: 430, width: 390, height: 128, gap: 62 };
+const HUB = { x: 40, width: 195, height: 110, textX: 20, titleY: 32, regionY: 54, noteY: 86 };
+const SPOKE = {
+  x: 430,
+  width: 390,
+  height: 128,
+  gap: 62,
+  dotX: 22,
+  dotY: 26,
+  titleX: 34,
+  titleY: 31,
+  statsX: 372,
+  chipsY: 48,
+  queueY: 86,
+  queueX: 20,
+  queueWidth: 350,
+  queueHeight: 28,
+  queueTextX: 32,
+  queueTextY: 105,
+};
 const CHIP = {
   height: 30,
   gap: 10,
   rowX: 20,
   rowWidth: 350,
   padX: 11,
+  textX: 12,
+  textY: 20,
   charWidth: 6.6,
   maxChars: 22,
 };
@@ -27,25 +46,51 @@ export interface Chip {
   width: number;
 }
 
+/** A chip placed on the map: absolute coordinates, ready to draw. */
+export interface PlacedChip extends Chip {
+  y: number;
+  height: number;
+  textX: number;
+  textY: number;
+}
+
 export interface SpokeNode {
   cluster: Cluster;
   top: number;
   title: string;
   stats: string;
-  chips: Chip[];
+  chips: PlacedChip[];
   workloadCount: number;
   queue: string;
   /** Present when the spoke has not pulled from the hub recently. */
   disconnected: boolean;
   edge: string;
+  /** Where each part of the spoke's card is drawn. */
+  frame: {
+    x: number;
+    width: number;
+    height: number;
+    dot: { x: number; y: number };
+    title: { x: number; y: number };
+    stats: { x: number; y: number };
+    queueBox: { x: number; y: number; width: number; height: number };
+    queueText: { x: number; y: number };
+  };
+}
+
+export interface HubNode {
+  cluster: Cluster | undefined;
+  top: number;
+  frame: { x: number; width: number; height: number };
+  title: { text: string; x: number; y: number };
+  region: { text: string; x: number; y: number };
+  note: { text: string; x: number; y: number };
 }
 
 export interface Topology {
   height: number;
-  hub: { cluster: Cluster | undefined; top: number };
+  hub: HubNode;
   spokes: SpokeNode[];
-  hubGeometry: typeof HUB;
-  spokeGeometry: typeof SPOKE;
 }
 
 const truncate = (text: string) =>
@@ -94,13 +139,20 @@ export function layoutChips(workloads: readonly Workload[]): Chip[] {
   return chips;
 }
 
-function queueLine(cluster: Cluster): string {
-  if (!cluster.connected) return "Not pulling work from the hub";
-  const { waiting, reason } = cluster.queue;
+/** What is waiting for GPUs on the cluster, in words. */
+export function waitingLine({ waiting, reason }: Cluster["queue"]): string {
   if (waiting === 0) return "Nothing waiting";
   const noun = waiting === 1 ? "run" : "runs";
   return reason ? `${waiting} ${noun} ${reason}` : `${waiting} ${noun} waiting`;
 }
+
+/** Shown in place of the queue for a spoke that has stopped pulling work. */
+const queueLine = (cluster: Cluster) =>
+  cluster.connected ? waitingLine(cluster.queue) : "Not pulling work from the hub";
+
+/** How long ago the hub last heard from a cluster. */
+export const lastSeenLine = (cluster: Cluster, now: number) =>
+  `Disconnected, last seen ${formatDuration((now - Date.parse(cluster.lastSeen)) / 1000)} ago`;
 
 /** Lays out Cluster[] as a hub on the left and spokes stacked on the right. */
 export function layoutTopology(
@@ -122,30 +174,59 @@ export function layoutTopology(
     const mid = top + SPOKE.height / 2;
     const sameCloud = (cloudCounts.get(cluster.cloud) ?? 0) > 1;
     const title = `${clouds[cluster.cloud].label} spoke${sameCloud ? ` ${cluster.region}` : ""}`;
-    const disconnected = !cluster.connected;
-    const seen = formatDuration((now - Date.parse(cluster.lastSeen)) / 1000);
     const live = workloads.filter((w) => w.cluster === cluster.name && isLive(w));
     return {
       cluster,
       top,
       title,
-      disconnected,
-      stats: disconnected
-        ? `Disconnected, last seen ${seen} ago`
-        : `${cluster.gpus.busy} of ${cluster.gpus.total} GPUs busy · ${formatUsd(cluster.usdPerHour, { perHour: true })}`,
-      chips: layoutChips(live),
+      disconnected: !cluster.connected,
+      stats: cluster.connected
+        ? `${cluster.gpus.busy} of ${cluster.gpus.total} GPUs busy · ${formatUsd(cluster.usdPerHour, { perHour: true })}`
+        : lastSeenLine(cluster, now),
+      chips: layoutChips(live).map((chip) => ({
+        ...chip,
+        x: SPOKE.x + chip.x,
+        y: top + SPOKE.chipsY,
+        height: CHIP.height,
+        textX: SPOKE.x + chip.x + CHIP.textX,
+        textY: top + SPOKE.chipsY + CHIP.textY,
+      })),
       workloadCount: live.length,
       queue: queueLine(cluster),
       edge: `M${HUB.x + HUB.width} ${hubMid} C 330 ${hubMid}, 330 ${mid}, ${SPOKE.x} ${mid}`,
+      frame: {
+        x: SPOKE.x,
+        width: SPOKE.width,
+        height: SPOKE.height,
+        dot: { x: SPOKE.x + SPOKE.dotX, y: top + SPOKE.dotY },
+        title: { x: SPOKE.x + SPOKE.titleX, y: top + SPOKE.titleY },
+        stats: { x: SPOKE.x + SPOKE.statsX, y: top + SPOKE.titleY },
+        queueBox: {
+          x: SPOKE.x + SPOKE.queueX,
+          y: top + SPOKE.queueY,
+          width: SPOKE.queueWidth,
+          height: SPOKE.queueHeight,
+        },
+        queueText: { x: SPOKE.x + SPOKE.queueTextX, y: top + SPOKE.queueTextY },
+      },
     };
   });
 
+  const at = (y: number) => ({ x: HUB.x + HUB.textX, y: hubTop + y });
   return {
     height,
-    hub: { cluster: hub, top: hubTop },
+    hub: {
+      cluster: hub,
+      top: hubTop,
+      frame: { x: HUB.x, width: HUB.width, height: HUB.height },
+      title: { text: "Hub", ...at(HUB.titleY) },
+      region: {
+        text: hub ? `${clouds[hub.cloud].label} ${hub.region}` : "Not connected",
+        ...at(HUB.regionY),
+      },
+      note: { text: "API, placement, cost", ...at(HUB.noteY) },
+    },
     spokes: nodes,
-    hubGeometry: HUB,
-    spokeGeometry: SPOKE,
   };
 }
 

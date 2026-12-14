@@ -1,7 +1,8 @@
 import type { Cluster } from "@/api/gen/types.gen";
 import { CloudBadge } from "@/components/cloud-badge";
 import { ScrollRegion } from "@/components/scroll-region";
-import { formatDuration, formatUsd } from "@/lib/format";
+import { formatUsd } from "@/lib/format";
+import { lastSeenLine, waitingLine } from "./topology-layout";
 
 /** The map's text equivalent: one row per cluster with the same facts. */
 export function TopologyTable({ clusters, now }: { clusters: readonly Cluster[]; now: number }) {
@@ -50,14 +51,8 @@ export function TopologyTable({ clusters, now }: { clusters: readonly Cluster[];
               <td className="px-2.5 py-2.5 text-right">
                 {formatUsd(c.usdPerHour, { perHour: true })}
               </td>
-              <td className="px-2.5 py-2.5">
-                {c.queue.waiting === 0 ? "Nothing waiting" : `${c.queue.waiting} waiting`}
-              </td>
-              <td className="px-2.5 py-2.5">
-                {c.connected
-                  ? "Connected"
-                  : `Disconnected, last seen ${formatDuration((now - Date.parse(c.lastSeen)) / 1000)} ago`}
-              </td>
+              <td className="px-2.5 py-2.5">{waitingLine(c.queue)}</td>
+              <td className="px-2.5 py-2.5">{c.connected ? "Connected" : lastSeenLine(c, now)}</td>
             </tr>
           ))}
         </tbody>
