@@ -8,8 +8,9 @@ import {
   listWorkloadsOptions,
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Metric } from "@/api/gen/types.gen";
+import { LIVE_POLL_MS } from "./poll";
 
-const live = { refetchInterval: 5_000, refetchIntervalInBackground: false } as const;
+const live = { refetchInterval: LIVE_POLL_MS, refetchIntervalInBackground: false } as const;
 
 const slow = { refetchInterval: 30_000, refetchIntervalInBackground: false } as const;
 

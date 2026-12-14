@@ -18,7 +18,7 @@ import { badRequest, conflict, unavailable } from "../problem";
 import { enumOf, validateDeploymentSpec } from "../spec";
 import { addDeployment, markReady, POOL_USD_PER_GPU_HOUR } from "../store";
 
-const READY_AFTER_MS = 5000;
+export const READY_AFTER_MS = 5000;
 const METRICS = enumOf<Metric>("Metric");
 const WINDOWS = Object.keys(WINDOW_MINUTES) as Window[];
 

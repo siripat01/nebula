@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import { READY_AFTER_MS } from "../../api/mock/src/routes/deployments";
+import { LIVE_POLL_MS } from "../src/api/poll";
 import { expectNoA11yViolations, scenario } from "./support/scenario";
+
+// The mock marks a new deployment Ready after READY_AFTER_MS. The page notices on its next poll,
+// and one more poll covers scheduling jitter.
+const READY_TIMEOUT_MS = READY_AFTER_MS + 2 * LIVE_POLL_MS;
 
 const PLAYGROUND = "/deployments/support-bot?project=support-assistant&tab=playground";
 
@@ -173,7 +179,7 @@ test.describe("a deployment that is not Ready", () => {
     await expect(send(page)).toBeDisabled();
     await expectNoA11yViolations(page);
 
-    await expect(send(page)).toBeEnabled({ timeout: 15_000 });
+    await expect(send(page)).toBeEnabled({ timeout: READY_TIMEOUT_MS });
     await expect(page.getByRole("note")).toHaveCount(0);
   });
 });
