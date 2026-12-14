@@ -29,25 +29,23 @@ export async function* readFrames(body: ReadableStream<Uint8Array>): AsyncGenera
     heldCr = joined.endsWith("\r");
     buffer += toLf(heldCr ? joined.slice(0, -1) : joined);
   };
+  // Only a block ended by a blank line is an event. A partial block left when the stream ends is dropped.
+  function* drain(): Generator<SseFrame> {
+    for (let end = buffer.indexOf("\n\n"); end !== -1; end = buffer.indexOf("\n\n")) {
+      const frame = parseFrame(buffer.slice(0, end));
+      buffer = buffer.slice(end + 2);
+      if (frame) yield frame;
+    }
+  }
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       append(decoder.decode(value, { stream: true }));
-      let end = buffer.indexOf("\n\n");
-      while (end !== -1) {
-        const frame = parseFrame(buffer.slice(0, end));
-        buffer = buffer.slice(end + 2);
-        if (frame) yield frame;
-        end = buffer.indexOf("\n\n");
-      }
+      yield* drain();
     }
-    append(decoder.decode());
     if (heldCr) buffer += "\n";
-    for (const block of buffer.split("\n\n")) {
-      const frame = parseFrame(block);
-      if (frame) yield frame;
-    }
+    yield* drain();
   } finally {
     reader.releaseLock();
   }

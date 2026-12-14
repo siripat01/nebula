@@ -64,21 +64,16 @@ describe("readFrames", () => {
     expect(frames.map((f) => f.event)).toEqual(["delta", "done"]);
   });
 
-  it("yields a last frame that the stream ends without terminating", async () => {
-    const frames = await collect(readFrames(bodyOf('event: done\ndata: {"a":1}')));
-    expect(frames).toEqual([{ event: "done", data: '{"a":1}' }]);
+  it("does not yield a last frame that the stream ends without terminating", async () => {
+    const frames = await collect(
+      readFrames(bodyOf('event: delta\ndata: {"text":"a"}\n\nevent: done\ndata: {"a":1}')),
+    );
+    expect(frames.map((f) => f.event)).toEqual(["delta"]);
   });
 
-  it("flushes the decoder: a character cut off by the end of the stream is not dropped", async () => {
-    const bytes = encoder.encode("data: x\u20ac");
-    const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(bytes.slice(0, -1));
-        controller.close();
-      },
-    });
-    const [frame] = await collect(readFrames(body));
-    expect(frame?.data).toBe("x\ufffd");
+  it("yields a last frame that ends with the blank line", async () => {
+    const frames = await collect(readFrames(bodyOf('event: done\ndata: {"a":1}\n\n')));
+    expect(frames).toEqual([{ event: "done", data: '{"a":1}' }]);
   });
 
   it("does not split a multi-byte character across chunks", async () => {
@@ -159,6 +154,20 @@ describe("streamChat", () => {
       ),
     );
     await expect(collect(streamChat(request))).rejects.toMatchObject({ problem });
+  });
+
+  it("treats a done event without its blank line as a stream that ended before done", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            bodyOf('event: done\ndata: {"ttftMs":312,"tokensPerSecond":41.8,"outputTokens":180}'),
+          ),
+        ),
+    );
+    await expect(collect(streamChat(request))).rejects.toThrow(/closed before the reply finished/);
   });
 
   it("treats a stream that ends before done as a failure", async () => {
