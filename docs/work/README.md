@@ -6,4 +6,4 @@ described in [.claude/skills/factory/SKILL.md](../../.claude/skills/factory/SKIL
 
 | ID | Title | Source | Stage | Status | Intent created | Shipped |
 |---|---|---|---|---|---|---|
-| [0001](0001-web-console/) | Web console on TanStack with an OpenAPI contract and mock API | idea | Review | plan built | 2026-12-14 | |
+| [0001](0001-web-console/) | Web console on TanStack with an OpenAPI contract and mock API | idea | Shipped | plan shipped | 2026-12-14 | 2026-12-14 |

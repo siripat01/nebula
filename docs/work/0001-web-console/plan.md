@@ -1,6 +1,6 @@
 ---
 id: 0001
-status: built            # draft | accepted | rejected | built | shipped
+status: shipped          # draft | accepted | rejected | built | shipped
 spec: ./spec.md
 accepted_by: Siripat
 accepted_on: 2026-12-14
