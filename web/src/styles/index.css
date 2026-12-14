@@ -13,3 +13,19 @@
     outline-offset: 2px;
   }
 }
+
+/* The hub's "pull" animation: dashes flow from the hub toward the spokes. */
+.flow {
+  stroke-dasharray: 4 6;
+  animation: pull 1.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    animation: none;
+  }
+}
+@keyframes pull {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
