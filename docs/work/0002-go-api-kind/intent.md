@@ -42,10 +42,12 @@ depends on this core.
 
 ## Constraints
 
-- Pairing split: Claude scaffolds (module layout, codegen, CRD types, kind,
-  Makefile, test harness and failing tests) and reviews; the user writes the core
-  logic (API handlers, Reconcile, the streaming chat proxy, the Postgres audit and
-  idempotency path). The plan marks which steps are whose.
+- Guided build (amended 2026-12-14, replacing the earlier pairing split): the
+  user writes all the code, scaffolding included, to learn every layer. Claude
+  teaches each step (concepts, what to read, the shape of the solution), writes
+  the failing tests that define done for the core steps, answers questions with
+  hints before code, and reviews every diff. Claude writes code only when the
+  user asks for it.
 - No cloud resources and no cost. GPU serving is 0004; cloud clusters are 0003.
 - No long-lived credentials: the API and controller use their own ServiceAccounts
   with least-privilege RBAC. Auth is a development token until OIDC lands.
