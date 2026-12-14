@@ -1,19 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { listProjectsOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { deploymentsQuery } from "@/api/queries";
 import { PageHeader } from "@/components/page-header";
 import { DeploymentsPage } from "@/features/deployments/deployments-page";
 import { ListSkeleton } from "@/features/deployments/list-skeleton";
-import { deploymentsQuery } from "@/features/deployments/queries";
 import { deploymentsSearch } from "@/features/deployments/search";
 import { loadQuery } from "@/query";
 
-export const Route = createFileRoute("/deployments/")({
+export const Route = createFileRoute("/_project/deployments/")({
   validateSearch: deploymentsSearch,
   loaderDeps: ({ search }) => ({ project: search.project }),
-  loader: async ({ context: { queryClient }, deps: { project } }) => {
-    if (project) await loadQuery(queryClient, deploymentsQuery(project));
-    else await loadQuery(queryClient, listProjectsOptions());
-  },
+  loader: ({ context: { queryClient, project } }) =>
+    loadQuery(queryClient, deploymentsQuery(project)),
   pendingMs: 150,
   pendingComponent: () => (
     <>

@@ -11,7 +11,7 @@ import { BurnRate } from "@/components/burn-rate";
 import { CloudBadge } from "@/components/cloud-badge";
 import { ScrollRegion } from "@/components/scroll-region";
 import { StatusPill } from "@/components/status-pill";
-import { gpuSummary } from "./live-workloads";
+import { gpuSummary } from "./gpu-summary";
 
 const features = tableFeatures({
   rowSortingFeature,

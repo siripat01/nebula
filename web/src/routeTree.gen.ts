@@ -9,50 +9,56 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as DeploymentsIndexRouteImport } from './routes/deployments/index'
-import { Route as DeploymentsNameRouteImport } from './routes/deployments/$name'
-import { Route as DeploymentsNewRouteImport } from './routes/deployments/new'
+import { Route as ProjectRouteImport } from './routes/_project'
+import { Route as ProjectIndexRouteImport } from './routes/_project/index'
+import { Route as ProjectDeploymentsIndexRouteImport } from './routes/_project/deployments/index'
+import { Route as ProjectDeploymentsNameRouteImport } from './routes/_project/deployments/$name'
+import { Route as ProjectDeploymentsNewRouteImport } from './routes/_project/deployments/new'
 
-const IndexRoute = IndexRouteImport.update({
+const ProjectRoute = ProjectRouteImport.update({
+  id: '/_project',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectIndexRoute = ProjectIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ProjectRoute,
 } as any)
-const DeploymentsIndexRoute = DeploymentsIndexRouteImport.update({
+const ProjectDeploymentsIndexRoute = ProjectDeploymentsIndexRouteImport.update({
   id: '/deployments/',
   path: '/deployments/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ProjectRoute,
 } as any)
-const DeploymentsNameRoute = DeploymentsNameRouteImport.update({
+const ProjectDeploymentsNameRoute = ProjectDeploymentsNameRouteImport.update({
   id: '/deployments/$name',
   path: '/deployments/$name',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ProjectRoute,
 } as any)
-const DeploymentsNewRoute = DeploymentsNewRouteImport.update({
+const ProjectDeploymentsNewRoute = ProjectDeploymentsNewRouteImport.update({
   id: '/deployments/new',
   path: '/deployments/new',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ProjectRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/deployments/$name': typeof DeploymentsNameRoute
-  '/deployments/new': typeof DeploymentsNewRoute
-  '/deployments/': typeof DeploymentsIndexRoute
+  '/': typeof ProjectIndexRoute
+  '/deployments/$name': typeof ProjectDeploymentsNameRoute
+  '/deployments/new': typeof ProjectDeploymentsNewRoute
+  '/deployments/': typeof ProjectDeploymentsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/deployments/$name': typeof DeploymentsNameRoute
-  '/deployments/new': typeof DeploymentsNewRoute
-  '/deployments': typeof DeploymentsIndexRoute
+  '/': typeof ProjectIndexRoute
+  '/deployments/$name': typeof ProjectDeploymentsNameRoute
+  '/deployments/new': typeof ProjectDeploymentsNewRoute
+  '/deployments': typeof ProjectDeploymentsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/deployments/$name': typeof DeploymentsNameRoute
-  '/deployments/new': typeof DeploymentsNewRoute
-  '/deployments/': typeof DeploymentsIndexRoute
+  '/_project': typeof ProjectRouteWithChildren
+  '/_project/': typeof ProjectIndexRoute
+  '/_project/deployments/$name': typeof ProjectDeploymentsNameRoute
+  '/_project/deployments/new': typeof ProjectDeploymentsNewRoute
+  '/_project/deployments/': typeof ProjectDeploymentsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -61,57 +67,76 @@ export interface FileRouteTypes {
   to: '/' | '/deployments/$name' | '/deployments/new' | '/deployments'
   id:
     | '__root__'
-    | '/'
-    | '/deployments/$name'
-    | '/deployments/new'
-    | '/deployments/'
+    | '/_project'
+    | '/_project/'
+    | '/_project/deployments/$name'
+    | '/_project/deployments/new'
+    | '/_project/deployments/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DeploymentsNameRoute: typeof DeploymentsNameRoute
-  DeploymentsNewRoute: typeof DeploymentsNewRoute
-  DeploymentsIndexRoute: typeof DeploymentsIndexRoute
+  ProjectRoute: typeof ProjectRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_project': {
+      id: '/_project'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ProjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_project/': {
+      id: '/_project/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ProjectIndexRouteImport
+      parentRoute: typeof ProjectRoute
     }
-    '/deployments/': {
-      id: '/deployments/'
+    '/_project/deployments/': {
+      id: '/_project/deployments/'
       path: '/deployments'
       fullPath: '/deployments/'
-      preLoaderRoute: typeof DeploymentsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ProjectDeploymentsIndexRouteImport
+      parentRoute: typeof ProjectRoute
     }
-    '/deployments/$name': {
-      id: '/deployments/$name'
+    '/_project/deployments/$name': {
+      id: '/_project/deployments/$name'
       path: '/deployments/$name'
       fullPath: '/deployments/$name'
-      preLoaderRoute: typeof DeploymentsNameRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ProjectDeploymentsNameRouteImport
+      parentRoute: typeof ProjectRoute
     }
-    '/deployments/new': {
-      id: '/deployments/new'
+    '/_project/deployments/new': {
+      id: '/_project/deployments/new'
       path: '/deployments/new'
       fullPath: '/deployments/new'
-      preLoaderRoute: typeof DeploymentsNewRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ProjectDeploymentsNewRouteImport
+      parentRoute: typeof ProjectRoute
     }
   }
 }
 
+interface ProjectRouteChildren {
+  ProjectIndexRoute: typeof ProjectIndexRoute
+  ProjectDeploymentsNameRoute: typeof ProjectDeploymentsNameRoute
+  ProjectDeploymentsNewRoute: typeof ProjectDeploymentsNewRoute
+  ProjectDeploymentsIndexRoute: typeof ProjectDeploymentsIndexRoute
+}
+
+const ProjectRouteChildren: ProjectRouteChildren = {
+  ProjectIndexRoute: ProjectIndexRoute,
+  ProjectDeploymentsNameRoute: ProjectDeploymentsNameRoute,
+  ProjectDeploymentsNewRoute: ProjectDeploymentsNewRoute,
+  ProjectDeploymentsIndexRoute: ProjectDeploymentsIndexRoute,
+}
+
+const ProjectRouteWithChildren =
+  ProjectRoute._addFileChildren(ProjectRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DeploymentsNameRoute: DeploymentsNameRoute,
-  DeploymentsNewRoute: DeploymentsNewRoute,
-  DeploymentsIndexRoute: DeploymentsIndexRoute,
+  ProjectRoute: ProjectRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

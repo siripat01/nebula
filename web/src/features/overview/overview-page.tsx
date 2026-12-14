@@ -1,14 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { clustersQuery, spendQuery, workloadsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/format";
 import { useProject } from "@/lib/project";
-import { livePolling } from "@/query";
-import { isLive } from "./live-workloads";
-import { overviewQueries } from "./queries";
+import { isLive } from "@/lib/registries";
 import { RunningTable } from "./running-table";
 import { SpendMeter } from "./spend-meter";
 import { TopologyMap } from "./topology-map";
@@ -31,11 +30,11 @@ const newDeployment = (
   </Button>
 );
 
-function OverviewBody({ project }: { project: string }) {
-  const queries = overviewQueries(project);
-  const spend = useSuspenseQuery({ ...queries.spend, ...livePolling });
-  const clusters = useSuspenseQuery({ ...queries.clusters, ...livePolling });
-  const workloads = useSuspenseQuery({ ...queries.workloads, ...livePolling });
+export function OverviewPage() {
+  const project = useProject();
+  const spend = useSuspenseQuery(spendQuery(project));
+  const clusters = useSuspenseQuery(clustersQuery());
+  const workloads = useSuspenseQuery(workloadsQuery(project));
   const updatedAt = Math.max(spend.dataUpdatedAt, clusters.dataUpdatedAt, workloads.dataUpdatedAt);
   const now = useNow();
   const age = Math.max(0, Math.round((now - updatedAt) / 1_000));
@@ -82,22 +81,4 @@ function OverviewBody({ project }: { project: string }) {
       </div>
     </>
   );
-}
-
-export function OverviewPage() {
-  const project = useProject();
-  if (!project) {
-    return (
-      <>
-        <PageHeader title="Overview" />
-        <div className="mt-6">
-          <EmptyState
-            title="No projects yet"
-            description="Create a project to see its spend and workloads."
-          />
-        </div>
-      </>
-    );
-  }
-  return <OverviewBody project={project} />;
 }

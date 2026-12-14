@@ -1,18 +1,17 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { SortingState } from "@tanstack/react-table";
+import { deploymentsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useProject } from "@/lib/project";
 import { clouds, phaseTone } from "@/lib/registries";
-import { livePolling } from "@/query";
 import { DeploymentsTable } from "./deployments-table";
-import { deploymentsQuery } from "./queries";
 import { CLOUDS, DEFAULT_SORT, isSortKey, PHASES } from "./search";
 
-const route = getRouteApi("/deployments/");
+const route = getRouteApi("/_project/deployments/");
 
 const newDeployment = (
   <Button asChild>
@@ -67,8 +66,9 @@ function Filters() {
   );
 }
 
-function DeploymentsBody({ project }: { project: string }) {
-  const { data } = useSuspenseQuery({ ...deploymentsQuery(project), ...livePolling });
+export function DeploymentsPage() {
+  const project = useProject();
+  const { data } = useSuspenseQuery(deploymentsQuery(project));
   const { sort, dir, status, cloud } = route.useSearch();
   const navigate = route.useNavigate();
 
@@ -81,71 +81,67 @@ function DeploymentsBody({ project }: { project: string }) {
     { id: sort ?? DEFAULT_SORT.key, desc: (dir ?? DEFAULT_SORT.dir) === "desc" },
   ];
 
-  if (all.length === 0) {
-    return (
+  const body =
+    all.length === 0 ? (
       <EmptyState
         title="No deployments yet"
         description="Deploy a model to serve it from your clusters."
         action={newDeployment}
       />
-    );
-  }
-
-  return (
-    <section className="rounded-lg border border-rule bg-surface px-5 pt-4 pb-2">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <Filters />
-        <p role="status" className="text-[13px] text-muted">
-          {filtered ? `${shown.length} of ${all.length} deployments` : `${all.length} deployments`}
-        </p>
-      </div>
-      {shown.length === 0 ? (
-        <div className="py-4">
-          <EmptyState
-            title="No deployments match these filters"
-            action={
-              <Button
-                variant="outline"
-                onClick={() =>
-                  navigate({
-                    search: (prev) => ({ ...prev, status: undefined, cloud: undefined }),
-                    replace: true,
-                  })
-                }
-              >
-                Clear filters
-              </Button>
-            }
-          />
+    ) : (
+      <section className="rounded-lg border border-rule bg-surface px-5 pt-4 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <Filters />
+          <p role="status" className="text-[13px] text-muted">
+            {filtered
+              ? `${shown.length} of ${all.length} deployments`
+              : `${all.length} deployments`}
+          </p>
         </div>
-      ) : (
-        <DeploymentsTable
-          deployments={shown}
-          sorting={sorting}
-          onSortingChange={(next) => {
-            const first = next[0];
-            if (!first || !isSortKey(first.id)) return;
-            const key = first.id;
-            navigate({
-              search: (prev) => ({
-                ...prev,
-                sort: key === DEFAULT_SORT.key && !first.desc ? undefined : key,
-                dir: first.desc ? "desc" : "asc",
-              }),
-              replace: true,
-            });
-          }}
-        />
-      )}
-      {data.nextCursor !== null && (
-        <p className="py-3 text-[13px] text-muted">Showing the first {all.length} deployments.</p>
-      )}
-    </section>
-  );
-}
+        {shown.length === 0 ? (
+          <div className="py-4">
+            <EmptyState
+              title="No deployments match these filters"
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    navigate({
+                      search: (prev) => ({ ...prev, status: undefined, cloud: undefined }),
+                      replace: true,
+                    })
+                  }
+                >
+                  Clear filters
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <DeploymentsTable
+            deployments={shown}
+            sorting={sorting}
+            onSortingChange={(next) => {
+              const first = next[0];
+              if (!first || !isSortKey(first.id)) return;
+              const key = first.id;
+              navigate({
+                search: (prev) => ({
+                  ...prev,
+                  sort: key === DEFAULT_SORT.key && !first.desc ? undefined : key,
+                  dir: first.desc ? "desc" : "asc",
+                }),
+                replace: true,
+              });
+            }}
+          />
+        )}
+        {data.nextCursor !== null && (
+          <p className="py-3 text-[13px] text-muted">Showing the first {all.length} deployments.</p>
+        )}
+      </section>
+    );
 
-export function DeploymentsPage() {
-  const project = useProject();
   return (
     <>
       <PageHeader
@@ -153,16 +149,7 @@ export function DeploymentsPage() {
         subtitle="Models served from your clusters"
         action={newDeployment}
       />
-      <div className="mt-6">
-        {project ? (
-          <DeploymentsBody project={project} />
-        ) : (
-          <EmptyState
-            title="No projects yet"
-            description="Create a project to see its deployments."
-          />
-        )}
-      </div>
+      <div className="mt-6">{body}</div>
     </>
   );
 }

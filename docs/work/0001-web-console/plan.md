@@ -27,7 +27,8 @@ workspace with two packages: `web` and `api/mock`. Biome for lint and format.
 - `web/`: new package. `vite.config.ts` (router plugin, `/api` proxy to the mock),
   `openapi-ts.config.ts`, `components.json` (shadcn), `index.html`,
   `src/main.tsx`, `src/router.tsx`, `src/query.ts`, `src/styles/tokens.css`,
-  `src/routes/{__root,index}.tsx`, `src/routes/deployments/{index,$name,new}.tsx`,
+  `src/routes/{__root,_project}.tsx` (`_project` is the pathless layout that resolves the
+  project), `src/routes/_project/index.tsx`, `src/routes/_project/deployments/{index,$name,new}.tsx`,
   `src/features/overview/*`, `src/features/deployments/*`, `src/components/*`,
   `src/components/ui/*` (shadcn), `e2e/*.spec.ts`, `playwright.config.ts`,
   `.size-limit.json`.

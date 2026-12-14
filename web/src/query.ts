@@ -16,12 +16,6 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Spread into a live query: refetch every 5 s while the tab is visible, never in the background. */
-export const livePolling = {
-  refetchInterval: 5_000,
-  refetchIntervalInBackground: false,
-} as const;
-
 /**
  * What a route loader calls to start a query. It resolves with cached data at once and refetches
  * stale data in the background.

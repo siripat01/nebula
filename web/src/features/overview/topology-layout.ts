@@ -1,7 +1,6 @@
 import type { Cluster, Workload } from "@/api/gen/types.gen";
 import { formatDuration, formatUsd } from "@/lib/format";
-import { clouds, phaseTone, type Tone } from "@/lib/registries";
-import { isLive } from "./live-workloads";
+import { clouds, isLive, phaseTone, type Tone } from "@/lib/registries";
 
 /** The map draws one hub and up to this many spokes; more falls back to the table. */
 export const MAX_MAP_SPOKES = 4;

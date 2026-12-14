@@ -44,9 +44,10 @@ test.describe("healthy", () => {
 
   test("shows what is wrong with each field and sends nothing", async ({ page }) => {
     await page.goto(NEW);
+    // The sidebar reads the deployments list with a GET; only a dry run or a create is a POST.
     let requests = 0;
     await page.route("**/deployments?*", (route) => {
-      requests += 1;
+      if (route.request().method() === "POST") requests += 1;
       return route.continue();
     });
     await preview(page).click();

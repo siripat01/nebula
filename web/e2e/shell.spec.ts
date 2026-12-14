@@ -64,3 +64,21 @@ test("the sidebar marks the current page", async ({ page }) => {
     "page",
   );
 });
+
+test.describe("with no projects", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/v1/projects", (route) =>
+      route.fulfill({ json: { items: [], nextCursor: null } }),
+    );
+  });
+
+  for (const url of ["/", "/deployments", "/deployments/new", "/deployments/support-bot"]) {
+    test(`${url} says there are no projects and keeps the shell`, async ({ page }) => {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+      await expect(page).toHaveTitle(/Projects/);
+      expect(new URL(page.url()).searchParams.has("project")).toBe(false);
+    });
+  }
+});

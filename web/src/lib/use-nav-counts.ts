@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { listDeploymentsOptions, listWorkloadsOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { WorkloadKind, WorkloadPhase } from "@/api/gen/types.gen";
-import { livePolling } from "@/query";
+import type { WorkloadKind } from "@/api/gen/types.gen";
+import { deploymentsQuery, workloadsQuery } from "@/api/queries";
+import { isLive } from "@/lib/registries";
 
 export interface NavCounts {
   deployments?: number;
@@ -9,17 +9,14 @@ export interface NavCounts {
   workspaces?: number;
 }
 
-const LIVE: ReadonlySet<WorkloadPhase> = new Set(["Running", "Pending", "Idle"]);
-
 /** Live counts for the sidebar. A failed query leaves its count undefined; the shell shows none. */
 export function useNavCounts(project: string | undefined): NavCounts {
-  const path = { project: project ?? "" };
   const enabled = project !== undefined;
-  const workloads = useQuery({ ...listWorkloadsOptions({ path }), ...livePolling, enabled });
-  const deployments = useQuery({ ...listDeploymentsOptions({ path }), ...livePolling, enabled });
+  const workloads = useQuery({ ...workloadsQuery(project ?? ""), enabled });
+  const deployments = useQuery({ ...deploymentsQuery(project ?? ""), enabled });
 
   const count = (kind: WorkloadKind) =>
-    workloads.data?.items.filter((w) => w.kind === kind && LIVE.has(w.status.phase)).length;
+    workloads.data?.items.filter((w) => w.kind === kind && isLive(w)).length;
 
   return {
     deployments: deployments.data?.items.length,

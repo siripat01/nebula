@@ -1,4 +1,10 @@
-import type { Cloud, Deployment, DeploymentPhase, WorkloadPhase } from "@/api/gen/types.gen";
+import type {
+  Cloud,
+  Deployment,
+  DeploymentPhase,
+  Workload,
+  WorkloadPhase,
+} from "@/api/gen/types.gen";
 
 export type Tone = "ok" | "warn" | "bad" | "neutral";
 
@@ -29,3 +35,6 @@ export const clouds: Record<Cloud, { label: string; dotClass: string }> = {
   gcp: { label: "GKE", dotClass: "bg-gcp" },
   aws: { label: "EKS", dotClass: "bg-aws" },
 };
+
+/** Workloads that hold GPUs now: a scaled-to-zero deployment or a finished run is not live. */
+export const isLive = (w: Workload) => w.gpus.count > 0 && w.status.phase !== "Succeeded";

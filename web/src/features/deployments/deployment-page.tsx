@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import { EmptyState } from "@/components/empty-state";
+import { deploymentQuery } from "@/api/queries";
 import { PageHeader } from "@/components/page-header";
 import { ProblemState } from "@/components/problem-state";
 import { StatusPill } from "@/components/status-pill";
@@ -10,13 +10,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toProblem } from "@/lib/problem";
 import { useProject } from "@/lib/project";
 import { deploymentPhase } from "@/lib/registries";
-import { livePolling } from "@/query";
 import { loadMetricsPanel } from "./metric-queries";
 import { Playground } from "./playground/playground";
-import { deploymentQuery } from "./queries";
 import { SummaryTab } from "./summary-tab";
 
-const route = getRouteApi("/deployments/$name");
+const route = getRouteApi("/_project/deployments/$name");
 
 const MetricsPanel = lazy(() => loadMetricsPanel().then((m) => ({ default: m.MetricsPanel })));
 
@@ -46,12 +44,11 @@ function TabNav({ current }: { current: string }) {
   );
 }
 
-function DeploymentBody({ project, name }: { project: string; name: string }) {
+export function DeploymentPage() {
+  const project = useProject();
+  const { name } = route.useParams();
   const { tab } = route.useSearch();
-  const { data: deployment } = useSuspenseQuery({
-    ...deploymentQuery(project, name),
-    ...livePolling,
-  });
+  const { data: deployment } = useSuspenseQuery(deploymentQuery(project, name));
 
   return (
     <>
@@ -91,25 +88,6 @@ function MetricsSkeleton() {
       ))}
     </div>
   );
-}
-
-export function DeploymentPage() {
-  const project = useProject();
-  const { name } = route.useParams();
-  if (!project) {
-    return (
-      <>
-        <PageHeader title={name} />
-        <div className="mt-6">
-          <EmptyState
-            title="No project selected"
-            description="Pick a project to see this deployment."
-          />
-        </div>
-      </>
-    );
-  }
-  return <DeploymentBody project={project} name={name} />;
 }
 
 /** A missing deployment gets a way back to the list as well as the problem's own words. */

@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
-import { listProjectsOptions } from "@/api/gen/@tanstack/react-query.gen";
-import { useProject } from "@/lib/project";
+import { projectsQuery } from "@/api/queries";
+import { useSelectedProject } from "@/lib/project";
 
 /** A native select: the platform's own keyboard and screen reader behavior, and no popover code to ship. */
 export function ProjectSwitcher() {
-  const project = useProject();
+  const project = useSelectedProject();
   const navigate = useNavigate();
-  const projects = useQuery(listProjectsOptions());
+  const projects = useQuery(projectsQuery());
   const names = projects.data?.items.map((p) => p.name) ?? [];
 
   return (

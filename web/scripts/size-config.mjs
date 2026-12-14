@@ -2,7 +2,7 @@
 // Names come from the Vite manifest (build.manifest), so hashed file names are never hardcoded.
 import { readFileSync, writeFileSync } from "node:fs";
 
-const OVERVIEW_ROUTE = "src/routes/index.tsx?tsr-split=component";
+const OVERVIEW_ROUTE = "src/routes/_project/index.tsx?tsr-split=component";
 const LIMIT = "180 KB";
 
 const manifest = JSON.parse(readFileSync("dist/.vite/manifest.json", "utf8"));

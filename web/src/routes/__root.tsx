@@ -1,6 +1,5 @@
-import { createRootRouteWithContext, redirect } from "@tanstack/react-router";
+import { createRootRouteWithContext } from "@tanstack/react-router";
 import * as z from "zod/mini";
-import { listProjectsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import { AppShell } from "@/components/app-shell";
 import type { RouterContext } from "@/router";
 
@@ -10,20 +9,5 @@ const searchSchema = z.object({ project: z.optional(z.string()) });
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   validateSearch: searchSchema,
-  beforeLoad: async ({ context, search, location }) => {
-    if (search.project) return;
-    // Pick the first project. If the API is down, carry on without one; the shell degrades.
-    const projects = await context.queryClient
-      .ensureQueryData(listProjectsOptions())
-      .catch(() => undefined);
-    const first = projects?.items[0]?.name;
-    if (first) {
-      throw redirect({
-        to: location.pathname,
-        search: { ...location.search, project: first },
-        replace: true,
-      });
-    }
-  },
   component: AppShell,
 });

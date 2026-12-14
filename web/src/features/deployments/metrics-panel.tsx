@@ -12,7 +12,7 @@ import {
 import type { Cloud, Deployment, MetricSeries } from "@/api/gen/types.gen";
 import { ChartContainer, ChartTooltipCard } from "@/components/ui/chart";
 import { clouds } from "@/lib/registries";
-import { metricsPolling, metricsQueries } from "./metric-queries";
+import { metricsQueries } from "./metric-queries";
 import { type MetricSpec, metricSpecs } from "./metric-specs";
 
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -206,9 +206,8 @@ function DataTable({ results }: { results: MetricSeries[] }) {
 }
 
 export function MetricsPanel({ deployment, project }: { deployment: Deployment; project: string }) {
-  const queries = metricsQueries({ project, name: deployment.name });
   const results = useSuspenseQueries({
-    queries: queries.map((q) => ({ ...q, ...metricsPolling })),
+    queries: metricsQueries(project, deployment.name),
     combine: (all) => all.map((r) => r.data),
   });
   const color = SERIES_COLOR[deployment.cloud];
