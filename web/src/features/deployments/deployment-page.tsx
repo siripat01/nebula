@@ -11,6 +11,7 @@ import { toProblem } from "@/lib/problem";
 import { useProject } from "@/lib/project";
 import { livePolling } from "@/query";
 import { loadMetricsPanel } from "./metric-queries";
+import { Playground } from "./playground/playground";
 import { deploymentQuery } from "./queries";
 import { SummaryTab } from "./summary-tab";
 
@@ -21,6 +22,7 @@ const MetricsPanel = lazy(() => loadMetricsPanel().then((m) => ({ default: m.Met
 const TABS = [
   { tab: "summary", label: "Summary" },
   { tab: "metrics", label: "Metrics" },
+  { tab: "playground", label: "Playground" },
 ] as const;
 
 function TabNav({ current }: { current: string }) {
@@ -74,7 +76,7 @@ function DeploymentBody({ project, name }: { project: string; name: string }) {
             <MetricsPanel deployment={deployment} project={project} />
           </Suspense>
         )}
-        {tab === "playground" && <EmptyState title="The playground is coming next" />}
+        {tab === "playground" && <Playground deployment={deployment} project={project} />}
       </div>
     </>
   );
