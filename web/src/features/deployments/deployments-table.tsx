@@ -169,8 +169,7 @@ export function DeploymentsTable({ deployments, sorting, onSortingChange }: Depl
     <section
       ref={scrollRef}
       aria-label="Deployments list"
-      // Scrollable regions must be reachable by keyboard.
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: scroll region
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
       tabIndex={0}
       className={virtual ? "max-h-[70vh] overflow-auto" : "overflow-x-auto"}
     >

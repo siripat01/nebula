@@ -166,8 +166,7 @@ function DataTable({ results }: { results: MetricSeries[] }) {
     <details className="mt-4 rounded-lg border border-rule bg-surface px-4 py-3">
       <summary className="cursor-pointer text-sm font-medium">Show the data as a table</summary>
       <section
-        // Scrollable regions must be reachable by keyboard.
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: scroll region
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
         tabIndex={0}
         aria-label="Metrics data"
         className="mt-3 max-h-72 overflow-auto"
