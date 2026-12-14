@@ -16,16 +16,26 @@ interface SseFrame {
   data: string;
 }
 
+/** The three line endings the format allows (CRLF, CR, LF), as the LF the splitter looks for. */
+const toLf = (text: string) => text.replace(/\r\n?/g, "\n");
+
 /** Splits a byte stream into server-sent-event frames (a frame ends at a blank line). */
 export async function* readFrames(body: ReadableStream<Uint8Array>): AsyncGenerator<SseFrame> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  // A CR at the end of a chunk may be half of a CRLF, so it waits for the next chunk.
+  let heldCr = false;
+  const append = (text: string) => {
+    const joined = (heldCr ? "\r" : "") + text;
+    heldCr = joined.endsWith("\r");
+    buffer += toLf(heldCr ? joined.slice(0, -1) : joined);
+  };
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replaceAll("\r\n", "\n");
+      append(decoder.decode(value, { stream: true }));
       let end = buffer.indexOf("\n\n");
       while (end !== -1) {
         const frame = parseFrame(buffer.slice(0, end));
@@ -34,8 +44,13 @@ export async function* readFrames(body: ReadableStream<Uint8Array>): AsyncGenera
         end = buffer.indexOf("\n\n");
       }
     }
-    const rest = parseFrame(buffer);
-    if (rest) yield rest;
+    append(decoder.decode());
+    if (heldCr) buffer += "\n";
+    // What is left is complete frames the loop did not see because the last chunk ended them.
+    for (const block of buffer.split("\n\n")) {
+      const frame = parseFrame(block);
+      if (frame) yield frame;
+    }
   } finally {
     reader.releaseLock();
   }

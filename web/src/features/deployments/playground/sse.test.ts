@@ -45,6 +45,42 @@ describe("readFrames", () => {
     expect(frames).toEqual([{ event: "done", data: "{}" }]);
   });
 
+  it("accepts a CRLF that is split between two chunks", async () => {
+    const frames = await collect(
+      readFrames(
+        bodyOf('event: delta\r\ndata: {"text":"a"}\r', "\n\r", "\nevent: done\ndata: {}\n\n"),
+      ),
+    );
+    expect(frames).toEqual([
+      { event: "delta", data: '{"text":"a"}' },
+      { event: "done", data: "{}" },
+    ]);
+  });
+
+  it("accepts a lone CR as a line ending, even at the end of the stream", async () => {
+    const frames = await collect(
+      readFrames(bodyOf('event: delta\rdata: {"text":"a"}\r\revent: done\rdata: {}\r\r')),
+    );
+    expect(frames.map((f) => f.event)).toEqual(["delta", "done"]);
+  });
+
+  it("yields a last frame that the stream ends without terminating", async () => {
+    const frames = await collect(readFrames(bodyOf('event: done\ndata: {"a":1}')));
+    expect(frames).toEqual([{ event: "done", data: '{"a":1}' }]);
+  });
+
+  it("flushes the decoder: a character cut off by the end of the stream is not dropped", async () => {
+    const bytes = encoder.encode("data: x\u20ac");
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, -1));
+        controller.close();
+      },
+    });
+    const [frame] = await collect(readFrames(body));
+    expect(frame?.data).toBe("x\ufffd");
+  });
+
   it("does not split a multi-byte character across chunks", async () => {
     const bytes = encoder.encode('data: {"text":"€"}\n\n');
     const euro = bytes.indexOf(0xe2);
