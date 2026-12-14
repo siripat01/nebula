@@ -4,7 +4,7 @@ status: built            # draft | accepted | rejected | built | shipped
 spec: ./spec.md
 accepted_by: Siripat
 accepted_on: 2026-12-14
-pr:
+pr: https://github.com/siripat01/nebula/pull/1
 ---
 
 # Plan: Web console on TanStack with an OpenAPI contract and mock API
