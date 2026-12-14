@@ -1,27 +1,24 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { EmptyState } from "@/components/empty-state";
+import { createFileRoute } from "@tanstack/react-router";
+import { listProjectsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
+import { DeploymentsPage, deploymentsQuery } from "@/features/deployments/deployments-page";
+import { ListSkeleton } from "@/features/deployments/list-skeleton";
+import { deploymentsSearch } from "@/features/deployments/search";
+import { loadQuery } from "@/query";
 
-export const Route = createFileRoute("/deployments/")({ component: Deployments });
-
-function Deployments() {
-  return (
+export const Route = createFileRoute("/deployments/")({
+  validateSearch: deploymentsSearch,
+  loaderDeps: ({ search }) => ({ project: search.project }),
+  loader: async ({ context: { queryClient }, deps: { project } }) => {
+    if (project) await loadQuery(queryClient, deploymentsQuery(project));
+    else await loadQuery(queryClient, listProjectsOptions());
+  },
+  pendingMs: 150,
+  pendingComponent: () => (
     <>
-      <PageHeader
-        title="Deployments"
-        subtitle="Models served from your clusters"
-        action={
-          <Button asChild>
-            <Link to="/deployments/new" search={(prev) => ({ project: prev.project })}>
-              New deployment
-            </Link>
-          </Button>
-        }
-      />
-      <div className="mt-6">
-        <EmptyState title="The deployments list is coming next" />
-      </div>
+      <PageHeader title="Deployments" subtitle="Models served from your clusters" />
+      <ListSkeleton />
     </>
-  );
-}
+  ),
+  component: DeploymentsPage,
+});

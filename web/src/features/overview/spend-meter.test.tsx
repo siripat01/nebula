@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SpendSummary } from "@/api/gen/types.gen";
 import { SpendMeter } from "./spend-meter";
 
@@ -46,5 +46,12 @@ describe("SpendMeter", () => {
     );
     expect(screen.getByText("$0.00")).toBeInTheDocument();
     expect(screen.getByText("Training $0.00/h")).toBeInTheDocument();
+  });
+
+  it("shows the new rate when spend changes, without animating under reduced motion", () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+    const { rerender } = render(<SpendMeter spend={spend} />);
+    rerender(<SpendMeter spend={{ ...spend, usdPerHour: 5.5 }} />);
+    expect(screen.getByText("$5.50")).toBeInTheDocument();
   });
 });
