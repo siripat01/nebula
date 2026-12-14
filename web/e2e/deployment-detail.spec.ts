@@ -12,7 +12,9 @@ test.describe("healthy", () => {
     await page.goto("/deployments/nightly-summarizer?project=support-assistant");
     await expect(page.getByRole("heading", { level: 1, name: "nightly-summarizer" })).toBeVisible();
     await expect(page.getByText("Scaled to zero", { exact: true })).toHaveCount(2);
-    await expect(page.getByText("Ready", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(
+      page.getByRole("region", { name: "Scaling" }).getByText("Ready", { exact: true }),
+    ).toHaveCount(1);
   });
 
   test("opens on the summary", async ({ page }) => {
