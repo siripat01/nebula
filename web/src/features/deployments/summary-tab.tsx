@@ -2,6 +2,7 @@ import { type ReactNode, useId } from "react";
 import type { Deployment } from "@/api/gen/types.gen";
 import { CloudBadge } from "@/components/cloud-badge";
 import { formatUsd } from "@/lib/format";
+import { ttftStatus } from "@/lib/registries";
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
@@ -25,7 +26,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function SummaryTab({ deployment: d }: { deployment: Deployment }) {
-  const slow = d.metrics.ttftP95Ms > d.slo.ttftP95Ms;
+  const ttft = ttftStatus(d);
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Panel title="Model">
@@ -56,12 +57,12 @@ export function SummaryTab({ deployment: d }: { deployment: Deployment }) {
       <Panel title="Right now">
         <Row label="Requests">{d.metrics.requestsPerSecond} req/s</Row>
         <Row label="Time to first token, p95">
-          {d.metrics.ttftP95Ms === 0 ? (
+          {ttft.state === "idle" ? (
             "No traffic"
           ) : (
-            <span className={slow ? "font-medium text-warn" : undefined}>
-              {d.metrics.ttftP95Ms} ms
-              <span className="text-muted"> against a target of {d.slo.ttftP95Ms} ms</span>
+            <span className={ttft.state === "over" ? "font-medium text-warn" : undefined}>
+              {ttft.ms} ms
+              <span className="text-muted"> against a target of {ttft.target} ms</span>
             </span>
           )}
         </Row>

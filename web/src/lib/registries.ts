@@ -31,10 +31,24 @@ export function deploymentPhase(d: Pick<Deployment, "status" | "replicas">): Dis
     : phase;
 }
 
-export const clouds: Record<Cloud, { label: string; dotClass: string }> = {
-  gcp: { label: "GKE", dotClass: "bg-gcp" },
-  aws: { label: "EKS", dotClass: "bg-aws" },
+/** `colorVar` is the cloud's identity color, for marks drawn in CSS, SVG or a chart. */
+export const clouds: Record<Cloud, { label: string; colorVar: string }> = {
+  gcp: { label: "GKE", colorVar: "var(--gcp)" },
+  aws: { label: "EKS", colorVar: "var(--aws)" },
 };
+
+export type TtftStatus = { state: "idle" } | { state: "ok" | "over"; ms: number; target: number };
+
+/** How a deployment's p95 time to first token compares with its target; no traffic means no reading. */
+export function ttftStatus({ metrics, slo }: Pick<Deployment, "metrics" | "slo">): TtftStatus {
+  const ms = metrics.ttftP95Ms;
+  if (ms === 0) return { state: "idle" };
+  return { state: ms > slo.ttftP95Ms ? "over" : "ok", ms, target: slo.ttftP95Ms };
+}
 
 /** Workloads that hold GPUs now: a scaled-to-zero deployment or a finished run is not live. */
 export const isLive = (w: Workload) => w.gpus.count > 0 && w.status.phase !== "Succeeded";
+
+/** The API refuses a chat while a deployment has no replicas to answer (Pending) or has failed. */
+export const canChat = (d: Pick<Deployment, "status">) =>
+  d.status.phase !== "Pending" && d.status.phase !== "Failed";

@@ -1,4 +1,4 @@
-import type { Metric } from "@/api/gen/types.gen";
+import type { Deployment, Metric } from "@/api/gen/types.gen";
 
 export interface MetricSpec {
   title: string;
@@ -7,6 +7,8 @@ export interface MetricSpec {
   format: (value: number) => string;
   /** Replicas change in whole steps; the rest are smooth measurements. */
   step: boolean;
+  /** A line to draw across the chart, such as the deployment's target for this metric. */
+  target?: (deployment: Deployment) => { value: number; label: string };
 }
 
 const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -18,6 +20,7 @@ export const metricSpecs: Record<Metric, MetricSpec> = {
     unit: "ms",
     format: (v) => `${Math.round(v)} ms`,
     step: false,
+    target: (d) => ({ value: d.slo.ttftP95Ms, label: `SLO ${d.slo.ttftP95Ms} ms` }),
   },
   tokens_per_second: {
     title: "Tokens per second",
@@ -34,9 +37,5 @@ export const metricSpecs: Record<Metric, MetricSpec> = {
   replicas: { title: "Replicas", unit: "", format: (v) => `${Math.round(v)}`, step: true },
 };
 
-export const METRIC_ORDER = [
-  "ttft_p95_ms",
-  "tokens_per_second",
-  "requests_per_second",
-  "replicas",
-] as const satisfies readonly Metric[];
+/** The metrics in page order. The spec record is exhaustive, so this cannot miss one. */
+export const METRIC_ORDER = Object.keys(metricSpecs) as Metric[];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Workload } from "@/api/gen/types.gen";
-import { deploymentPhase, isLive, phaseTone } from "./registries";
+import { canChat, deploymentPhase, isLive, phaseTone, ttftStatus } from "./registries";
 
 const replicas = (min: number, ready: number) => ({ min, max: 2, ready });
 
@@ -48,5 +48,31 @@ describe("isLive", () => {
   it("is false for a finished run and for one that holds no GPU", () => {
     expect(isLive(workload(2, "Succeeded"))).toBe(false);
     expect(isLive(workload(0, "Idle"))).toBe(false);
+  });
+});
+
+describe("canChat", () => {
+  it("refuses a Pending or Failed deployment, as the API does", () => {
+    expect(canChat({ status: { phase: "Pending", message: "" } })).toBe(false);
+    expect(canChat({ status: { phase: "Failed", message: "" } })).toBe(false);
+  });
+  it("allows one that is Ready or Scaling", () => {
+    expect(canChat({ status: { phase: "Ready", message: "" } })).toBe(true);
+    expect(canChat({ status: { phase: "Scaling", message: "" } })).toBe(true);
+  });
+});
+
+describe("ttftStatus", () => {
+  const deployment = (ttftP95Ms: number) => ({
+    metrics: { requestsPerSecond: 1, ttftP95Ms, tokensPerSecond: 1 },
+    slo: { ttftP95Ms: 800 },
+  });
+
+  it("has no reading without traffic", () => {
+    expect(ttftStatus(deployment(0))).toEqual({ state: "idle" });
+  });
+  it("is ok at or under the target and over above it", () => {
+    expect(ttftStatus(deployment(800))).toEqual({ state: "ok", ms: 800, target: 800 });
+    expect(ttftStatus(deployment(801))).toEqual({ state: "over", ms: 801, target: 800 });
   });
 });

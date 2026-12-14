@@ -4,11 +4,14 @@ interface FieldProps {
   label: string;
   hint?: string;
   error?: string;
-  children: (control: {
-    id: string;
-    describedBy: string | undefined;
-    invalid: boolean;
-  }) => ReactNode;
+  /** Gets the props that wire the control to its label, hint and error. Spread them onto it. */
+  children: (control: ControlProps) => ReactNode;
+}
+
+interface ControlProps {
+  id: string;
+  "aria-describedby": string | undefined;
+  "aria-invalid": true | undefined;
 }
 
 /** A label, the control, a hint and the validation message, wired together for screen readers. */
@@ -22,7 +25,11 @@ export function Field({ label, hint, error, children }: FieldProps) {
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      {children({ id, describedBy, invalid: error !== undefined })}
+      {children({
+        id,
+        "aria-describedby": describedBy,
+        "aria-invalid": error === undefined ? undefined : true,
+      })}
       {hint && (
         <p id={hintId} className="text-[13px] text-muted">
           {hint}

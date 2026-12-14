@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { BurnRate } from "./burn-rate";
+import { phaseTone } from "@/lib/registries";
+import { BurnRate, burnShare } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
 import { ProblemState } from "./problem-state";
@@ -28,15 +29,14 @@ describe("StatusPill", () => {
     expect(screen.getByText("Step 1,840 of 3,000")).toBeInTheDocument();
     expect(screen.queryByText("Running")).not.toBeInTheDocument();
   });
-  it("colors by tone: failed is not styled like running", () => {
-    render(
-      <>
-        <StatusPill phase="Running" />
-        <StatusPill phase="Failed" />
-      </>,
-    );
-    expect(screen.getByText("Running").className).toContain("text-ok-text");
-    expect(screen.getByText("Failed").className).toContain("text-bad");
+  it("says every phase in words of its own, so color is never the only signal", () => {
+    const labels = Object.values(phaseTone).map(({ label }) => label);
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const [phase, { label }] of Object.entries(phaseTone)) {
+      const { unmount } = render(<StatusPill phase={phase as keyof typeof phaseTone} />);
+      expect(screen.getByText(label)).toBeInTheDocument();
+      unmount();
+    }
   });
 });
 
@@ -46,12 +46,10 @@ describe("BurnRate", () => {
     expect(screen.getByText("$1.06/h")).toBeInTheDocument();
   });
   it("fills the bar in proportion to max and clamps", () => {
-    const { container, rerender } = render(<BurnRate usdPerHour={1} max={4} />);
-    expect(container.querySelector("i")).toHaveStyle({ width: "25%" });
-    rerender(<BurnRate usdPerHour={9} max={4} />);
-    expect(container.querySelector("i")).toHaveStyle({ width: "100%" });
-    rerender(<BurnRate usdPerHour={1} max={0} />);
-    expect(container.querySelector("i")).toHaveStyle({ width: "0%" });
+    expect(burnShare(1, 4)).toBe(0.25);
+    expect(burnShare(9, 4)).toBe(1);
+    expect(burnShare(-1, 4)).toBe(0);
+    expect(burnShare(1, 0)).toBe(0);
   });
 });
 

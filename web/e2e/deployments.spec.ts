@@ -88,6 +88,16 @@ test.describe("healthy", () => {
     await expect(page).not.toHaveURL(/cloud=|status=/);
   });
 
+  test("filters by the status the row shows: Ready leaves out a scaled-to-zero deployment", async ({
+    page,
+  }) => {
+    await page.goto(LIST);
+    await page.getByLabel("Status").selectOption({ label: "Ready" });
+    await expect.poll(() => rowNames(page)).toEqual(["support-bot"]);
+    await page.getByLabel("Status").selectOption({ label: "Scaled to zero" });
+    await expect.poll(() => rowNames(page)).toEqual(["nightly-summarizer"]);
+  });
+
   test("ignores an invalid filter in the URL", async ({ page }) => {
     await page.goto(`${LIST}&status=Exploded&sort=nonsense`);
     await expect.poll(() => rowNames(page)).toEqual(["nightly-summarizer", "support-bot"]);

@@ -9,7 +9,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Cloud, Deployment, MetricSeries } from "@/api/gen/types.gen";
+import type { Deployment, MetricSeries } from "@/api/gen/types.gen";
+import { ScrollRegion } from "@/components/scroll-region";
 import { ChartContainer, ChartTooltipCard } from "@/components/ui/chart";
 import { clouds } from "@/lib/registries";
 import { metricsQueries } from "./metric-queries";
@@ -25,12 +26,6 @@ interface Point {
 
 const toPoints = (series: MetricSeries): Point[] =>
   series.points.map(([t, value]) => ({ t, value }));
-
-/** Marks carry cloud identity: the deployment's cloud color, one series per chart. */
-const SERIES_COLOR: Record<Cloud, string> = {
-  gcp: "var(--gcp)",
-  aws: "var(--aws)",
-};
 
 function summarize(spec: MetricSpec, points: Point[]): string {
   const values = points.map((p) => p.value);
@@ -159,18 +154,13 @@ const ticksTo = (max: number, stride: number) =>
 const oneOrWhole = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
 /** The same numbers as the charts, for anyone who cannot use a plot. */
-function DataTable({ results }: { results: MetricSeries[] }) {
+function MetricsTable({ results }: { results: MetricSeries[] }) {
   const [first] = results;
   if (!first) return null;
   return (
     <details className="mt-4 rounded-lg border border-rule bg-surface px-4 py-3">
       <summary className="cursor-pointer text-sm font-medium">Show the data as a table</summary>
-      <section
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
-        tabIndex={0}
-        aria-label="Metrics data"
-        className="mt-3 max-h-72 overflow-auto"
-      >
+      <ScrollRegion label="Metrics data" className="mt-3 max-h-72 overflow-auto">
         <table className="tnum w-full border-collapse text-sm">
           <caption className="sr-only">Metrics over the last hour, one row per minute</caption>
           <thead className="sticky top-0 bg-surface">
@@ -200,7 +190,7 @@ function DataTable({ results }: { results: MetricSeries[] }) {
             ))}
           </tbody>
         </table>
-      </section>
+      </ScrollRegion>
     </details>
   );
 }
@@ -210,7 +200,8 @@ export function MetricsPanel({ deployment, project }: { deployment: Deployment; 
     queries: metricsQueries(project, deployment.name),
     combine: (all) => all.map((r) => r.data),
   });
-  const color = SERIES_COLOR[deployment.cloud];
+  // Marks carry cloud identity: the deployment's cloud color, one series per chart.
+  const color = clouds[deployment.cloud].colorVar;
 
   return (
     <>
@@ -224,15 +215,11 @@ export function MetricsPanel({ deployment, project }: { deployment: Deployment; 
             series={series}
             spec={metricSpecs[series.metric]}
             color={color}
-            target={
-              series.metric === "ttft_p95_ms"
-                ? { value: deployment.slo.ttftP95Ms, label: `SLO ${deployment.slo.ttftP95Ms} ms` }
-                : undefined
-            }
+            target={metricSpecs[series.metric].target?.(deployment)}
           />
         ))}
       </div>
-      <DataTable results={results} />
+      <MetricsTable results={results} />
     </>
   );
 }

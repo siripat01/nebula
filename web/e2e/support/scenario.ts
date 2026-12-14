@@ -1,9 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import type { ScenarioName } from "../../../api/mock/src/scenarios";
 
 export const SCENARIO_HEADER = "x-nebula-scenario";
-
-export type ScenarioName = "healthy" | "empty" | "degraded" | "slow" | "errors";
 
 /**
  * `test.use(scenario("errors"))` points every request of a spec at that mock scenario.

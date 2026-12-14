@@ -6,7 +6,7 @@ import { BurnRate } from "@/components/burn-rate";
 import { CloudBadge } from "@/components/cloud-badge";
 import { columnHelperFor, DataTable, dataTableFeatures } from "@/components/data-table";
 import { StatusPill } from "@/components/status-pill";
-import { clouds, deploymentPhase } from "@/lib/registries";
+import { clouds, deploymentPhase, phaseTone, ttftStatus } from "@/lib/registries";
 
 /** Above this many rows only the ones in view are rendered. */
 export const VIRTUALIZE_ABOVE = 100;
@@ -64,7 +64,7 @@ export const deploymentColumns = (maxUsdPerHour: number) =>
         </span>
       ),
     }),
-    helper.accessor((d) => d.status.phase, {
+    helper.accessor((d) => phaseTone[deploymentPhase(d)].label, {
       id: "status",
       header: "Status",
       sortFn: sortFn_text,
@@ -84,13 +84,14 @@ export const deploymentColumns = (maxUsdPerHour: number) =>
       sortFn: sortFn_basic,
       meta: { width: "w-[100px]", align: "right" },
       cell: ({ row: { original: d } }) => {
-        const { ttftP95Ms } = d.metrics;
-        if (ttftP95Ms === 0) return <span className="text-muted">–</span>;
-        const slow = ttftP95Ms > d.slo.ttftP95Ms;
+        const ttft = ttftStatus(d);
+        if (ttft.state === "idle") return <span className="text-muted">–</span>;
         return (
-          <span className={slow ? "font-medium text-warn" : undefined}>
-            {ttftP95Ms} ms
-            {slow && <span className="sr-only"> over the {d.slo.ttftP95Ms} ms target</span>}
+          <span className={ttft.state === "over" ? "font-medium text-warn" : undefined}>
+            {ttft.ms} ms
+            {ttft.state === "over" && (
+              <span className="sr-only"> over the {ttft.target} ms target</span>
+            )}
           </span>
         );
       },

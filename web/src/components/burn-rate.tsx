@@ -6,8 +6,12 @@ interface BurnRateProps {
   max: number;
 }
 
+/** How much of the bar a rate fills: its share of `max`, kept between none and all of it. */
+export const burnShare = (usdPerHour: number, max: number) =>
+  max > 0 ? Math.min(Math.max(usdPerHour / max, 0), 1) : 0;
+
 export function BurnRate({ usdPerHour, max }: BurnRateProps) {
-  const share = max > 0 ? Math.min(Math.max(usdPerHour / max, 0), 1) : 0;
+  const share = burnShare(usdPerHour, max);
   return (
     <div className="tnum flex items-center justify-end gap-2.5">
       {formatUsd(usdPerHour, { perHour: true })}

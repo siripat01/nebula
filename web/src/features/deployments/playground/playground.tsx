@@ -3,13 +3,14 @@ import type { Deployment } from "@/api/gen/types.gen";
 import { ProblemState } from "@/components/problem-state";
 import { Button } from "@/components/ui/button";
 import { toProblem } from "@/lib/problem";
+import { canChat } from "@/lib/registries";
 import { chatReducer, initialChatState } from "./chat-state";
 import { streamChat } from "./sse";
 
 const STARTER_PROMPT = "In two sentences, why do GPU workloads scale to zero when idle?";
 
 const unavailableReason = (d: Deployment): string | undefined =>
-  d.status.phase === "Ready"
+  canChat(d)
     ? undefined
     : `${d.name} is ${d.status.phase.toLowerCase()}: ${d.status.message}. The playground works once it is Ready.`;
 
@@ -30,12 +31,11 @@ function statusLine(kind: ReturnType<typeof chatReducer>["kind"]): string {
 
 export function Playground({ deployment, project }: { deployment: Deployment; project: string }) {
   const [prompt, setPrompt] = useState(STARTER_PROMPT);
-  const [sent, setSent] = useState<string | undefined>();
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
-  // The latest stop handle, so leaving the page ends a reply that is still streaming.
-  const abortRef = useRef<(() => void) | undefined>(undefined);
-  abortRef.current = state.kind === "streaming" ? state.abort : undefined;
-  useEffect(() => () => abortRef.current?.(), []);
+  // The current reply's request. It is not state: nothing renders from it, and leaving the page
+  // aborts it so a reply that is still streaming ends.
+  const request = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => request.current?.abort(), []);
 
   const blocked = unavailableReason(deployment);
   const streaming = state.kind === "streaming";
@@ -59,12 +59,11 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
     }
   }, [streaming]);
 
-  async function send() {
-    const content = prompt.trim();
+  async function send(content: string) {
     if (!content || streaming || blocked) return;
     const controller = new AbortController();
-    setSent(content);
-    dispatch({ type: "send", abort: () => controller.abort() });
+    request.current = controller;
+    dispatch({ type: "send", prompt: content });
     try {
       const events = streamChat({
         project,
@@ -86,8 +85,7 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
   }
 
   function stop() {
-    if (state.kind !== "streaming") return;
-    state.abort();
+    request.current?.abort();
     dispatch({ type: "stop" });
   }
 
@@ -108,7 +106,7 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
         className="rounded-lg border border-rule bg-surface p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          void send();
+          void send(prompt.trim());
         }}
       >
         <label htmlFor="prompt" className="text-sm font-medium">
@@ -123,7 +121,7 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
               event.preventDefault();
-              void send();
+              void send(prompt.trim());
             }
           }}
           className="mt-1.5 block w-full resize-y rounded-md border border-input bg-surface px-3 py-2 text-sm disabled:opacity-60"
@@ -163,7 +161,9 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
             {statusLine(state.kind)}
           </p>
         </div>
-        {sent && <p className="mt-2 text-[13px] text-muted">You asked: {sent}</p>}
+        {state.kind !== "idle" && (
+          <p className="mt-2 text-[13px] text-muted">You asked: {state.sent}</p>
+        )}
         {state.kind === "idle" ? (
           <p className="mt-3 text-sm text-muted">The reply appears here as it is written.</p>
         ) : (
@@ -196,7 +196,7 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
         )}
         {state.kind === "error" && (
           <div className="mt-4">
-            <ProblemState problem={state.problem} onRetry={() => void send()} />
+            <ProblemState problem={state.problem} onRetry={() => void send(state.sent)} />
           </div>
         )}
       </section>

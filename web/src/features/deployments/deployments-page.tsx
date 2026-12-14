@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useProject } from "@/lib/project";
-import { clouds, phaseTone } from "@/lib/registries";
+import { clouds, deploymentPhase, phaseTone } from "@/lib/registries";
 import { DeploymentsTable } from "./deployments-table";
 import { CLOUDS, DEFAULT_SORT, isSortKey, PHASES } from "./search";
 
@@ -74,7 +74,7 @@ export function DeploymentsPage() {
 
   const all = data.items;
   const shown = all.filter(
-    (d) => (!status || d.status.phase === status) && (!cloud || d.cloud === cloud),
+    (d) => (!status || deploymentPhase(d) === status) && (!cloud || d.cloud === cloud),
   );
   const filtered = status !== undefined || cloud !== undefined;
   const sorting: SortingState = [

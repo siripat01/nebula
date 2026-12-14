@@ -123,33 +123,19 @@ export function NewDeploymentForm({ project }: { project: string }) {
           hint="Lowercase letters, digits and dashes."
           error={errors.name?.message}
         >
-          {({ id, describedBy, invalid }) => (
-            <Input
-              id={id}
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={invalid}
-              aria-describedby={describedBy}
-              {...register("name")}
-            />
+          {(control) => (
+            <Input {...control} autoComplete="off" spellCheck={false} {...register("name")} />
           )}
         </Field>
         <Field label="Model" error={errors.model?.message}>
-          {({ id, describedBy, invalid }) => (
-            <Input
-              id={id}
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={invalid}
-              aria-describedby={describedBy}
-              {...register("model")}
-            />
+          {(control) => (
+            <Input {...control} autoComplete="off" spellCheck={false} {...register("model")} />
           )}
         </Field>
         <p className="text-[13px] text-muted">Served with vLLM.</p>
         <Field label="Tier" hint={TIERS[tier].hint}>
-          {({ id, describedBy }) => (
-            <NativeSelect id={id} aria-describedby={describedBy} {...register("tier")}>
+          {(control) => (
+            <NativeSelect {...control} {...register("tier")}>
               {TIER_OPTIONS.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
@@ -159,8 +145,8 @@ export function NewDeploymentForm({ project }: { project: string }) {
           )}
         </Field>
         <Field label="GPU pool" hint={POOLS.find((p) => p.value === pool)?.hint}>
-          {({ id, describedBy }) => (
-            <NativeSelect id={id} aria-describedby={describedBy} {...register("pool")}>
+          {(control) => (
+            <NativeSelect {...control} {...register("pool")}>
               {POOLS.map((p) => (
                 <option key={p.value} value={p.value}>
                   {p.label}
@@ -171,25 +157,21 @@ export function NewDeploymentForm({ project }: { project: string }) {
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Minimum replicas" error={errors.minReplicas?.message}>
-            {({ id, describedBy, invalid }) => (
+            {(control) => (
               <Input
-                id={id}
+                {...control}
                 type="number"
                 inputMode="numeric"
-                aria-invalid={invalid}
-                aria-describedby={describedBy}
                 {...register("minReplicas", { valueAsNumber: true })}
               />
             )}
           </Field>
           <Field label="Maximum replicas" error={errors.maxReplicas?.message}>
-            {({ id, describedBy, invalid }) => (
+            {(control) => (
               <Input
-                id={id}
+                {...control}
                 type="number"
                 inputMode="numeric"
-                aria-invalid={invalid}
-                aria-describedby={describedBy}
                 {...register("maxReplicas", { valueAsNumber: true })}
               />
             )}
@@ -200,13 +182,11 @@ export function NewDeploymentForm({ project }: { project: string }) {
           hint="The 95th percentile the deployment should stay under."
           error={errors.ttftP95Ms?.message}
         >
-          {({ id, describedBy, invalid }) => (
+          {(control) => (
             <Input
-              id={id}
+              {...control}
               type="number"
               inputMode="numeric"
-              aria-invalid={invalid}
-              aria-describedby={describedBy}
               {...register("ttftP95Ms", { valueAsNumber: true })}
             />
           )}
