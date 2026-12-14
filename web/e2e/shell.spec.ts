@@ -50,7 +50,7 @@ for (const { url, heading } of pages) {
 
 test("an unknown tab falls back to summary", async ({ page }) => {
   await page.goto("/deployments/support-bot?tab=bogus");
-  await expect(page.getByText("summary tab")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Summary" })).toHaveAttribute("aria-current", "page");
 });
 
 test("the sidebar marks the current page", async ({ page }) => {

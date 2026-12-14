@@ -101,4 +101,12 @@ describe("token contrast", () => {
   ])("%s on %s is at least 4.5:1", (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
   });
+
+  // Chart lines use these two (the metrics charts color by cloud); 3:1 is the bar for graphical marks.
+  it.each([
+    ["gcp", "surface"],
+    ["aws", "surface"],
+  ])("chart mark %s on %s is at least 3:1", (fg, bg) => {
+    expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(3);
+  });
 });

@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { SortingState } from "@tanstack/react-table";
-import { listDeploymentsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -10,15 +9,10 @@ import { useProject } from "@/lib/project";
 import { clouds, phaseTone } from "@/lib/registries";
 import { livePolling } from "@/query";
 import { DeploymentsTable } from "./deployments-table";
+import { deploymentsQuery } from "./queries";
 import { CLOUDS, DEFAULT_SORT, isSortKey, PHASES } from "./search";
 
 const route = getRouteApi("/deployments/");
-
-/** The list asks for the contract's largest page, so filtering and sorting see every row in M1. */
-export const LIST_LIMIT = 500;
-
-export const deploymentsQuery = (project: string) =>
-  listDeploymentsOptions({ path: { project }, query: { limit: LIST_LIMIT } });
 
 const newDeployment = (
   <Button asChild>

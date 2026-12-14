@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { listProjectsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import { PageHeader } from "@/components/page-header";
-import { DeploymentsPage, deploymentsQuery } from "@/features/deployments/deployments-page";
+import { DeploymentsPage } from "@/features/deployments/deployments-page";
 import { ListSkeleton } from "@/features/deployments/list-skeleton";
+import { deploymentsQuery } from "@/features/deployments/queries";
 import { deploymentsSearch } from "@/features/deployments/search";
 import { loadQuery } from "@/query";
 

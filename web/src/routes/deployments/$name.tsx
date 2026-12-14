@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod/mini";
-import { EmptyState } from "@/components/empty-state";
+import { listProjectsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import { PageHeader } from "@/components/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DeploymentError, DeploymentPage } from "@/features/deployments/deployment-page";
+import { loadMetricsPanel, metricsQueries } from "@/features/deployments/metric-queries";
+import { deploymentQuery } from "@/features/deployments/queries";
+import { loadQuery } from "@/query";
 
 const searchSchema = z.object({
   tab: z.catch(z.enum(["summary", "metrics", "playground"]), "summary"),
@@ -9,18 +14,33 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/deployments/$name")({
   validateSearch: searchSchema,
-  component: DeploymentDetail,
-});
-
-function DeploymentDetail() {
-  const { name } = Route.useParams();
-  const { tab } = Route.useSearch();
-  return (
+  loaderDeps: ({ search }) => ({ project: search.project, tab: search.tab }),
+  loader: async ({ context: { queryClient }, deps: { project, tab }, params: { name } }) => {
+    if (!project) {
+      await loadQuery(queryClient, listProjectsOptions());
+      return;
+    }
+    // Everything the tab needs starts at once, including the chart code.
+    const pending: Promise<unknown>[] = [loadQuery(queryClient, deploymentQuery(project, name))];
+    if (tab === "metrics") {
+      pending.push(loadMetricsPanel());
+      for (const options of metricsQueries({ project, name })) {
+        pending.push(loadQuery(queryClient, options));
+      }
+    }
+    await Promise.all(pending);
+  },
+  pendingMs: 150,
+  pendingComponent: () => (
     <>
-      <PageHeader title={name} subtitle={`Deployment, ${tab} tab`} />
-      <div className="mt-6">
-        <EmptyState title="The deployment detail is coming next" />
-      </div>
+      <PageHeader title="Deployment" />
+      <Skeleton
+        role="status"
+        aria-label="Loading deployment"
+        className="mt-6 h-[300px] rounded-lg"
+      />
     </>
-  );
-}
+  ),
+  errorComponent: DeploymentError,
+  component: DeploymentPage,
+});
