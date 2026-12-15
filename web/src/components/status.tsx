@@ -17,7 +17,7 @@ interface StatusProps {
 export function Status({ phase, children }: StatusProps) {
   const { tone, label, changing } = phaseTone[phase];
   return (
-    <span className="inline-flex items-center gap-[7px] text-[13px] font-medium">
+    <span className="inline-flex items-center gap-[7px] text-[13px] font-medium whitespace-nowrap">
       <i aria-hidden className={cn("relative size-2 shrink-0 rounded-full", dotClass[tone])}>
         {changing && (
           <span

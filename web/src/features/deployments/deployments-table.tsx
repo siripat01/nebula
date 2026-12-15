@@ -62,7 +62,7 @@ export const deploymentColumns = (maxUsdPerHour: number) =>
       id: "status",
       header: "Status",
       sortFn: sortFn_text,
-      meta: { width: "w-[88px]" },
+      meta: { width: "w-[132px]" },
       cell: ({ row }) => <Status phase={deploymentPhase(row.original)} />,
     }),
     helper.accessor((d) => d.metrics.requestsPerSecond, {
