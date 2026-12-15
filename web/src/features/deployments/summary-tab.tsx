@@ -76,39 +76,25 @@ function RightNow({ deployment: d }: { deployment: Deployment }) {
       <div className="grid gap-3 md:grid-cols-3">
         <StatTile
           label="Requests per second"
-          value={
-            <>
-              {oneDecimal.format(d.metrics.requestsPerSecond)} <small>req/s</small>
-            </>
-          }
+          value={oneDecimal.format(d.metrics.requestsPerSecond)}
+          unit="req/s"
           series={requests}
         />
-        <StatTile
-          label="Time to first token, p95"
-          value={
-            ttft.state === "idle" ? (
-              "No traffic"
-            ) : (
-              <>
-                {ttft.ms} <small>ms</small>
-              </>
-            )
-          }
-          series={ttftSeries}
-          tone={ttft.state === "over" ? "warn" : "default"}
-          target={
-            ttft.state === "idle"
-              ? undefined
-              : { value: ttft.target, current: ttft.ms, label: `Target ${ttft.target} ms` }
-          }
-        />
+        {ttft.state === "idle" ? (
+          <StatTile label="Time to first token, p95" value="No traffic" series={ttftSeries} />
+        ) : (
+          <StatTile
+            label="Time to first token, p95"
+            value={String(ttft.ms)}
+            unit="ms"
+            series={ttftSeries}
+            target={{ value: ttft.target, current: ttft.ms, label: `Target ${ttft.target} ms` }}
+          />
+        )}
         <StatTile
           label="Throughput"
-          value={
-            <>
-              {oneDecimal.format(d.metrics.tokensPerSecond)} <small>tokens/s</small>
-            </>
-          }
+          value={oneDecimal.format(d.metrics.tokensPerSecond)}
+          unit="tokens/s"
           series={tokens}
         />
       </div>

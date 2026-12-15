@@ -217,12 +217,13 @@ describe("StatTile", () => {
     const { container } = render(
       <StatTile
         label="Time to first token, p95"
-        value="312 ms"
+        value="312"
+        unit="ms"
         target={{ value: 800, current: 312, label: "Target 800 ms" }}
       />,
     );
     expect(screen.getByText("Time to first token, p95")).toBeInTheDocument();
-    expect(screen.getByText("312 ms")).toBeInTheDocument();
+    expect(screen.getByText("312")).toHaveTextContent("312 ms");
     expect(screen.getByText("Target 800 ms")).toBeInTheDocument();
     expect(screen.queryByText(/Over target/)).not.toBeInTheDocument();
     expect(container.querySelector("svg")).toBeNull();
@@ -231,16 +232,27 @@ describe("StatTile", () => {
     const { container } = render(<StatTile label="Requests" value="14" series={[1, 3, 2]} />);
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
-  it("says Over target in words when the tone is warn", () => {
+  it("says Over target in words, and tints the value, when current passes the target", () => {
     render(
       <StatTile
         label="TTFT"
-        value="1200 ms"
-        tone="warn"
+        value="1200"
+        unit="ms"
         target={{ value: 800, current: 1200, label: "Target 800 ms" }}
       />,
     );
     expect(screen.getByText(/Over target/)).toBeInTheDocument();
+    expect(screen.getByText("1200")).toHaveClass("text-warn");
+  });
+  it("is not over target at the target", () => {
+    render(
+      <StatTile
+        label="TTFT"
+        value="800"
+        target={{ value: 800, current: 800, label: "Target 800 ms" }}
+      />,
+    );
+    expect(screen.queryByText(/Over target/)).not.toBeInTheDocument();
   });
 });
 

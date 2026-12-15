@@ -1,27 +1,32 @@
-import type { ReactNode } from "react";
 import { Sparkline } from "@/components/sparkline";
 import { cn } from "@/lib/utils";
 
 interface StatTileProps {
   label: string;
-  value: ReactNode;
+  value: string;
+  unit?: string;
   series?: readonly number[];
   target?: { value: number; current: number; label: string };
-  tone?: "default" | "warn";
 }
 
-export function StatTile({ label, value, series, target, tone = "default" }: StatTileProps) {
-  const warn = tone === "warn";
+export function StatTile({ label, value, unit, series, target }: StatTileProps) {
+  const warn = target !== undefined && target.current > target.value;
   return (
     <div className="rounded-[10px] border border-rule bg-surface px-3.5 py-3">
       <div className="text-[13px] text-muted">{label}</div>
       <div
         className={cn(
-          "tnum mt-1.5 font-display text-[26px] leading-[1.1] font-semibold tracking-[-0.01em] [&_small]:font-sans [&_small]:text-[13px] [&_small]:font-medium [&_small]:text-muted",
+          "tnum mt-1.5 font-display text-[26px] leading-[1.1] font-semibold tracking-[-0.01em]",
           warn && "text-warn",
         )}
       >
         {value}
+        {unit && (
+          <>
+            {" "}
+            <small className="font-sans text-[13px] font-medium text-muted">{unit}</small>
+          </>
+        )}
       </div>
       {target && (
         <>
