@@ -32,7 +32,6 @@ export function NumberField({
   const current = Number.isNaN(value) ? min : value;
   const canDecrement = Number.isNaN(value) || value > min;
   const canIncrement = Number.isNaN(value) || value < max;
-  // Arrow keys and the buttons both step from the shown value and stop at the bounds.
   const stepBy = (direction: 1 | -1) =>
     onValueChange(
       clamp(Number.isFinite(current) ? current + direction * step : direction * step, min, max),

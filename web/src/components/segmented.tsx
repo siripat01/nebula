@@ -14,7 +14,6 @@ interface SegmentedProps<T extends string> {
   onValueChange(next: T | undefined): void;
 }
 
-// Radio values are option positions, so the "All" option (value undefined) needs no sentinel string.
 export function Segmented<T extends string>({
   label,
   value,

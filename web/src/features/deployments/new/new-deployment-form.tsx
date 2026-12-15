@@ -40,7 +40,6 @@ interface Preview {
 function previewCost(preview: Preview | undefined, stale: boolean): string | undefined {
   if (!preview) return undefined;
   const { minReplicas, maxReplicas, placement } = preview;
-  // The preview prices the replicas the deployment starts with: the minimum, but at least one.
   const perReplica = placement.chosen.usdPerHour / Math.max(minReplicas, 1);
   const cost = formatUsd(perReplica * maxReplicas, { perHour: true });
   const noun = maxReplicas === 1 ? "replica" : "replicas";

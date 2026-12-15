@@ -187,7 +187,6 @@ test.describe("degraded", () => {
   test.use(scenario("degraded"));
 
   test("marks a time to first token over its target with the warn tone", async ({ page }) => {
-    // No scenario seeds a deployment over its SLO, so the API reply is edited in the browser.
     await page.route("**/deployments/support-bot", async (route) => {
       const response = await route.fetch();
       const deployment = await response.json();

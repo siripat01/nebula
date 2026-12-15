@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 interface StatTileProps {
   label: string;
   value: ReactNode;
-  /** Omit while the series loads or if it failed. */
   series?: readonly number[];
   target?: { value: number; current: number; label: string };
   tone?: "default" | "warn";

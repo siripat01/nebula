@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 
 interface PanelProps extends Omit<ComponentProps<"div">, "title"> {
   title?: string;
-  /** Accessible name for a panel without a visible title. */
   label?: string;
   meta?: ReactNode;
   actions?: ReactNode;

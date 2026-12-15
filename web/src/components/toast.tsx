@@ -13,7 +13,6 @@ interface ToastItem extends ToastInput {
 
 const DURATION_MS = 5_000;
 
-// The store is a module so `toast()` can be called from a mutation callback, outside any component.
 let items: readonly ToastItem[] = [];
 let nextId = 0;
 const listeners = new Set<() => void>();

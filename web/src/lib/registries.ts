@@ -13,7 +13,6 @@ export type DisplayPhase = WorkloadPhase | DeploymentPhase | "ScaledToZero";
 interface PhaseInfo {
   tone: Tone;
   label: string;
-  /** The phase has not settled yet, so the UI marks it as in motion. */
   changing: boolean;
 }
 
