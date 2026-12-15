@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Deployment, Metric } from "@/api/gen/types.gen";
 import { metricQuery } from "@/api/queries";
 import { CloudBadge } from "@/components/cloud-badge";
+import { CodeBlock } from "@/components/code-block";
 import { Panel } from "@/components/panel";
 import { StatTile } from "@/components/stat-tile";
 import { formatUsd } from "@/lib/format";
@@ -24,6 +25,32 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       <dd className="tnum min-w-0 break-words">{children}</dd>
     </>
   );
+}
+
+function endpointExamples({ endpoint, model }: Deployment) {
+  return [
+    {
+      id: "curl",
+      label: "curl",
+      code: `curl ${endpoint}/chat/completions \\
+  -H "Authorization: Bearer $NEBULA_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "${model}", "messages": [{"role": "user", "content": "Hello"}]}'`,
+    },
+    {
+      id: "python",
+      label: "Python",
+      code: `import os
+from openai import OpenAI
+
+client = OpenAI(base_url="${endpoint}", api_key=os.environ["NEBULA_API_KEY"])
+reply = client.chat.completions.create(
+    model="${model}",
+    messages=[{"role": "user", "content": "Hello"}],
+)
+print(reply.choices[0].message.content)`,
+    },
+  ];
 }
 
 const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -93,10 +120,6 @@ export function SummaryTab({ deployment: d }: { deployment: Deployment }) {
         <Row label="Model">{d.model}</Row>
         <Row label="Runtime">{d.runtime}</Row>
         <Row label="Tier">{d.tier}</Row>
-        <Row label="Endpoint">
-          <code className="rounded-sm bg-canvas px-1.5 py-0.5 text-[13px]">{d.endpoint}</code>
-          <span className="mt-1 block text-[13px] text-muted">OpenAI-compatible base URL</span>
-        </Row>
       </Facts>
       <Facts title="Placement and cost">
         <Row label="Cluster">{d.cluster}</Row>
@@ -114,6 +137,9 @@ export function SummaryTab({ deployment: d }: { deployment: Deployment }) {
           {d.replicas.min} to {d.replicas.max}
         </Row>
       </Facts>
+      <Panel title="Use this endpoint" meta="OpenAI-compatible">
+        <CodeBlock label="Endpoint examples" tabs={endpointExamples(d)} />
+      </Panel>
       <RightNow deployment={d} />
     </div>
   );

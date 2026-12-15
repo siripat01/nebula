@@ -21,7 +21,7 @@ export function Panel({
   ...rest
 }: PanelProps) {
   const titleId = useId();
-  const frame = cn("rounded-xl border border-rule bg-surface", className);
+  const frame = cn("min-w-0 rounded-xl border border-rule bg-surface", className);
   const body = (
     <>
       {title && (

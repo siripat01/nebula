@@ -147,6 +147,42 @@ test.describe("healthy", () => {
   });
 });
 
+test.describe("endpoint examples", () => {
+  test.use({ ...scenario("healthy"), permissions: ["clipboard-read", "clipboard-write"] });
+  const ENDPOINT = "https://api.nebula.example.com/support-assistant/support-bot/v1";
+
+  test("switch between curl and Python with the arrow keys", async ({ page }) => {
+    await page.goto(SUMMARY);
+    const tabs = page.getByRole("tablist", { name: "Endpoint examples" });
+    const curl = tabs.getByRole("tab", { name: "curl" });
+    await expect(curl).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel")).toContainText(`curl ${ENDPOINT}/chat/completions`);
+
+    await curl.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.getByRole("tab", { name: "Python" })).toBeFocused();
+    await expect(tabs.getByRole("tab", { name: "Python" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByRole("tabpanel")).toContainText(`base_url="${ENDPOINT}"`);
+    await expect(page.getByRole("tabpanel")).toContainText('model="models/qwen3-8b-support"');
+    await expectNoA11yViolations(page);
+  });
+
+  test("Copy puts the example, endpoint included, on the clipboard and announces it", async ({
+    page,
+  }) => {
+    await page.goto(SUMMARY);
+    await expect(page.getByRole("status")).toHaveText("");
+    await page.getByRole("button", { name: "Copy" }).click();
+    await expect(page.getByRole("status")).toHaveText("Copied");
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+    expect(clipboard).toContain(`curl ${ENDPOINT}/chat/completions`);
+    await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  });
+});
+
 test.describe("degraded", () => {
   test.use(scenario("degraded"));
 

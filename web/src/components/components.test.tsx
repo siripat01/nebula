@@ -6,6 +6,7 @@ import { phaseTone } from "@/lib/registries";
 import { Alert } from "./alert";
 import { BurnRate, burnShare } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
+import { CodeBlock } from "./code-block";
 import { EmptyState } from "./empty-state";
 import { Panel } from "./panel";
 import { ProblemState } from "./problem-state";
@@ -233,5 +234,30 @@ describe("Sparkline", () => {
   });
   it("draws a flat series as a straight line through the middle", () => {
     expect(sparklinePath([5, 5, 5])).toBe("M0.0,17.0 L60.0,17.0 L120.0,17.0");
+  });
+});
+
+describe("CodeBlock", () => {
+  const tabs = [
+    { id: "curl", label: "curl", code: "curl https://x/v1" },
+    { id: "python", label: "Python", code: 'OpenAI(base_url="https://x/v1")' },
+  ];
+  it("shows one example at a time and switches with the arrow keys", async () => {
+    render(<CodeBlock label="Examples" tabs={tabs} />);
+    expect(screen.getByRole("tablist", { name: "Examples" })).toBeInTheDocument();
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("curl https://x/v1");
+    await userEvent.tab();
+    expect(screen.getByRole("tab", { name: "curl" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Python" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("OpenAI(base_url");
+  });
+  it("copies the shown example and announces it", async () => {
+    const user = userEvent.setup();
+    render(<CodeBlock label="Examples" tabs={tabs} />);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await navigator.clipboard.readText()).toBe("curl https://x/v1");
+    expect(screen.getByRole("status")).toHaveTextContent("Copied");
   });
 });
