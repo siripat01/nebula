@@ -174,6 +174,11 @@ test.describe("healthy", () => {
 
     await expect(page).toHaveURL(/\/deployments\/launch-bot\?.*project=support-assistant/);
     await expect(page.getByRole("heading", { level: 1, name: "launch-bot" })).toBeVisible();
+    const toast = page.getByRole("region", { name: /^Notification/ }).getByRole("status");
+    await expect(toast).toContainText("Deployment launch-bot created");
+    await expect(toast).toContainText("Placed on gke-spoke-us-central1");
+    await page.keyboard.press("Escape");
+    await expect(toast).toHaveCount(0);
 
     await page
       .getByRole("navigation", { name: "Main" })

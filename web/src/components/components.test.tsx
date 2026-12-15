@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Rocket } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { Segmented } from "./segmented";
 import { Sparkline, sparklinePath } from "./sparkline";
 import { StatTile } from "./stat-tile";
 import { Status } from "./status";
+import { Toaster, toast } from "./toast";
 
 describe("CloudBadge", () => {
   it("names the cloud and region in text", () => {
@@ -312,5 +313,24 @@ describe("NumberField", () => {
     await userEvent.tab();
     expect(input()).not.toHaveFocus();
     expect(screen.getByRole("button", { name: "More minimum replicas" })).not.toHaveFocus();
+  });
+});
+
+describe("Toast", () => {
+  it("shows a toast called from outside React, politely announced, and Escape closes it", async () => {
+    render(<Toaster />);
+    act(() => toast({ title: "Deployment faq-bot created", description: "Placed on gke" }));
+    expect((await screen.findAllByText("Deployment faq-bot created")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Placed on gke").length).toBeGreaterThan(0);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("Deployment faq-bot created")).toBeNull());
+  });
+  it("closes with its Dismiss button", async () => {
+    render(<Toaster />);
+    act(() => toast({ title: "Saved" }));
+    // jsdom has no pointer capture, which a Radix toast needs for a click, so use the keyboard.
+    (await screen.findByRole("button", { name: "Dismiss" })).focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByText("Saved")).toBeNull());
   });
 });

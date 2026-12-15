@@ -1,5 +1,6 @@
 import { Outlet } from "@tanstack/react-router";
 import { SidebarNav } from "@/components/sidebar-nav";
+import { Toaster } from "@/components/toast";
 
 export function AppShell() {
   return (
@@ -14,6 +15,7 @@ export function AppShell() {
       <main id="main" className="min-w-0 px-4 pt-[26px] pb-[34px] md:px-[30px]">
         <Outlet />
       </main>
+      <Toaster />
     </div>
   );
 }

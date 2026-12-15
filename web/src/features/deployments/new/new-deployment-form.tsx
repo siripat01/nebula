@@ -12,6 +12,7 @@ import type { Placement } from "@/api/gen/types.gen";
 import { NumberField } from "@/components/number-field";
 import { Panel } from "@/components/panel";
 import { ProblemState } from "@/components/problem-state";
+import { toast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -104,6 +105,10 @@ export function NewDeploymentForm({ project }: { project: string }) {
               refetchType: "all",
             }),
           ]);
+          toast({
+            title: `Deployment ${created.name} created`,
+            description: `Placed on ${created.cluster} · ${formatUsd(created.usdPerHour, { perHour: true })}`,
+          });
           await navigate({
             to: "/deployments/$name",
             params: { name: created.name },
