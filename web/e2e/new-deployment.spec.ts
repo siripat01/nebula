@@ -8,6 +8,8 @@ async function fill(page: Page, name: string) {
 }
 
 const preview = (page: Page) => page.getByRole("button", { name: "Preview placement" });
+const minimum = (page: Page) => page.getByRole("spinbutton", { name: "Minimum replicas" });
+const maximum = (page: Page) => page.getByRole("spinbutton", { name: "Maximum replicas" });
 const placement = (page: Page) => page.getByRole("region", { name: "Placement" });
 
 test.describe("healthy", () => {
@@ -34,6 +36,48 @@ test.describe("healthy", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("steps the replica limits with buttons and arrow keys, and stops at the bounds", async ({
+    page,
+  }) => {
+    await page.goto(NEW);
+    await expect(minimum(page)).toHaveValue("1");
+    await expect(maximum(page)).toHaveValue("2");
+
+    await page.getByRole("button", { name: "Fewer minimum replicas" }).click();
+    await expect(minimum(page)).toHaveValue("0");
+    await expect(page.getByRole("button", { name: "Fewer minimum replicas" })).toBeDisabled();
+    await page.getByRole("button", { name: "More minimum replicas" }).click();
+    await expect(minimum(page)).toHaveValue("1");
+
+    await maximum(page).focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(maximum(page)).toHaveValue("3");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(maximum(page)).toHaveValue("1");
+    await page.keyboard.press("ArrowDown");
+    await expect(maximum(page)).toHaveValue("1");
+    await expect(page.getByRole("button", { name: "Fewer maximum replicas" })).toBeDisabled();
+    await expectNoA11yViolations(page);
+  });
+
+  test("shows the cost at the maximum after a preview, and marks it out of date after a change", async ({
+    page,
+  }) => {
+    await page.goto(NEW);
+    await expect(page.getByText(/^Up to /)).toHaveCount(0);
+    await fill(page, "cost-bot");
+    await maximum(page).fill("4");
+    await preview(page).click();
+    await expect(placement(page)).toContainText("$0.71/h");
+    await expect(page.getByText("Up to $2.84/h at 4 replicas", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Fewer maximum replicas" }).click();
+    await expect(page.getByText("Up to $2.84/h at 4 replicas, out of date")).toBeVisible();
+    await preview(page).click();
+    await expect(page.getByText("Up to $2.13/h at 3 replicas", { exact: true })).toBeVisible();
+  });
+
   test("Enter in a field previews instead of creating", async ({ page }) => {
     await page.goto(NEW);
     await fill(page, "enter-bot");
@@ -54,8 +98,8 @@ test.describe("healthy", () => {
     await expect(page.getByLabel("Name", { exact: true })).toHaveAttribute("aria-invalid", "true");
 
     await fill(page, "Bad_Name");
-    await page.getByLabel("Minimum replicas").fill("3");
-    await page.getByLabel("Maximum replicas").fill("2");
+    await minimum(page).fill("3");
+    await maximum(page).fill("2");
     await page.getByLabel("Time to first token target (ms)").fill("0");
     await preview(page).click();
     await expect(

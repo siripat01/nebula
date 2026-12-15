@@ -2,18 +2,20 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   createDeploymentMutation,
   listDeploymentsQueryKey,
   listWorkloadsQueryKey,
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Placement } from "@/api/gen/types.gen";
+import { NumberField } from "@/components/number-field";
 import { Panel } from "@/components/panel";
 import { ProblemState } from "@/components/problem-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { formatUsd } from "@/lib/format";
 import { toProblem } from "@/lib/problem";
 import { Field } from "./field";
 import {
@@ -30,6 +32,15 @@ import { PlacementPreview } from "./placement-preview";
 interface Preview {
   placement: Placement;
   fingerprint: string;
+  maxReplicas: number;
+}
+
+function previewCost(preview: Preview | undefined, stale: boolean): string | undefined {
+  if (!preview) return undefined;
+  const { maxReplicas, placement } = preview;
+  const cost = formatUsd(placement.chosen.usdPerHour * maxReplicas, { perHour: true });
+  const noun = maxReplicas === 1 ? "replica" : "replicas";
+  return `Up to ${cost} at ${maxReplicas} ${noun}${stale ? ", out of date" : ""}`;
 }
 
 const isPlacement = (data: object): data is Placement => "chosen" in data;
@@ -68,7 +79,7 @@ export function NewDeploymentForm({ project }: { project: string }) {
       {
         onSuccess: (data) => {
           if (isPlacement(data)) {
-            setPreview({ placement: data, fingerprint });
+            setPreview({ placement: data, fingerprint, maxReplicas: values.maxReplicas });
           }
         },
         onError: fail,
@@ -153,24 +164,44 @@ export function NewDeploymentForm({ project }: { project: string }) {
               </NativeSelect>
             )}
           </Field>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 items-start gap-4">
             <Field label="Minimum replicas" error={errors.minReplicas?.message}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="number"
-                  inputMode="numeric"
-                  {...register("minReplicas", { valueAsNumber: true })}
+              {(props) => (
+                <Controller
+                  control={control}
+                  name="minReplicas"
+                  render={({ field }) => (
+                    <NumberField
+                      {...props}
+                      {...field}
+                      onValueChange={field.onChange}
+                      min={0}
+                      decrementLabel="Fewer minimum replicas"
+                      incrementLabel="More minimum replicas"
+                    />
+                  )}
                 />
               )}
             </Field>
-            <Field label="Maximum replicas" error={errors.maxReplicas?.message}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="number"
-                  inputMode="numeric"
-                  {...register("maxReplicas", { valueAsNumber: true })}
+            <Field
+              label="Maximum replicas"
+              hint={previewCost(preview, stale)}
+              error={errors.maxReplicas?.message}
+            >
+              {(props) => (
+                <Controller
+                  control={control}
+                  name="maxReplicas"
+                  render={({ field }) => (
+                    <NumberField
+                      {...props}
+                      {...field}
+                      onValueChange={field.onChange}
+                      min={1}
+                      decrementLabel="Fewer maximum replicas"
+                      incrementLabel="More maximum replicas"
+                    />
+                  )}
                 />
               )}
             </Field>

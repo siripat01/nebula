@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Rocket } from "lucide-react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { phaseTone } from "@/lib/registries";
 import { Alert } from "./alert";
@@ -8,6 +9,7 @@ import { BurnRate, burnShare } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
 import { CodeBlock } from "./code-block";
 import { EmptyState } from "./empty-state";
+import { NumberField } from "./number-field";
 import { Panel } from "./panel";
 import { ProblemState } from "./problem-state";
 import { Segmented } from "./segmented";
@@ -259,5 +261,56 @@ describe("CodeBlock", () => {
     await user.click(screen.getByRole("button", { name: "Copy" }));
     expect(await navigator.clipboard.readText()).toBe("curl https://x/v1");
     expect(screen.getByRole("status")).toHaveTextContent("Copied");
+  });
+});
+
+function Harness({ initial, min, max }: { initial: number; min?: number; max?: number }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <NumberField
+      aria-label="Minimum replicas"
+      value={value}
+      onValueChange={setValue}
+      min={min}
+      max={max}
+      decrementLabel="Fewer minimum replicas"
+      incrementLabel="More minimum replicas"
+    />
+  );
+}
+
+describe("NumberField", () => {
+  const input = () => screen.getByRole("spinbutton", { name: "Minimum replicas" });
+
+  it("steps with the buttons", async () => {
+    render(<Harness initial={1} />);
+    await userEvent.click(screen.getByRole("button", { name: "More minimum replicas" }));
+    expect(input()).toHaveValue(2);
+    await userEvent.click(screen.getByRole("button", { name: "Fewer minimum replicas" }));
+    expect(input()).toHaveValue(1);
+  });
+  it("steps with the arrow keys", async () => {
+    render(<Harness initial={1} />);
+    input().focus();
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowDown}");
+    expect(input()).toHaveValue(2);
+  });
+  it("disables a button at its bound and holds the value there", async () => {
+    render(<Harness initial={0} min={0} max={1} />);
+    expect(screen.getByRole("button", { name: "Fewer minimum replicas" })).toBeDisabled();
+    input().focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(input()).toHaveValue(0);
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(input()).toHaveValue(1);
+    expect(screen.getByRole("button", { name: "More minimum replicas" })).toBeDisabled();
+  });
+  it("keeps the buttons out of the tab order, since the arrow keys do the same", async () => {
+    render(<Harness initial={1} />);
+    await userEvent.tab();
+    expect(input()).toHaveFocus();
+    await userEvent.tab();
+    expect(input()).not.toHaveFocus();
+    expect(screen.getByRole("button", { name: "More minimum replicas" })).not.toHaveFocus();
   });
 });
