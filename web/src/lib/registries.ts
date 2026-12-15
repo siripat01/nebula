@@ -16,7 +16,7 @@ interface PhaseInfo {
   changing: boolean;
 }
 
-export const phaseTone: Record<DisplayPhase, PhaseInfo> = {
+export const phaseDisplay: Record<DisplayPhase, PhaseInfo> = {
   Running: { tone: "ok", label: "Running", changing: false },
   Ready: { tone: "ok", label: "Ready", changing: false },
   Succeeded: { tone: "neutral", label: "Succeeded", changing: false },

@@ -10,7 +10,7 @@ import { Panel } from "@/components/panel";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { useProject } from "@/lib/project";
-import { clouds, phaseTone } from "@/lib/registries";
+import { clouds, phaseDisplay } from "@/lib/registries";
 import { DeploymentsTable } from "./deployments-table";
 import { CLOUDS, DEFAULT_SORT, type Facets, facet, isSortKey, PHASES } from "./search";
 
@@ -39,7 +39,7 @@ function Filters({
           { value: undefined, label: "All", count: statusCounts.all },
           ...PHASES.map((phase) => ({
             value: phase,
-            label: phaseTone[phase].label,
+            label: phaseDisplay[phase].label,
             count: statusCounts[phase],
           })),
         ]}

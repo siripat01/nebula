@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { cn, ON_INK_CONTROL } from "@/lib/utils";
 
 const CommandPalette = lazy(() =>
   import("./command-palette").then((m) => ({ default: m.CommandPalette })),
@@ -31,7 +32,10 @@ export function CommandPaletteTrigger() {
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => setOpen(true)}
-        className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-left text-sm text-on-ink-dim outline-offset-0 hover:text-on-ink focus-visible:outline-on-ink"
+        className={cn(
+          ON_INK_CONTROL,
+          "flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-sm text-on-ink-dim",
+        )}
       >
         <Search className="size-4" aria-hidden />
         Search

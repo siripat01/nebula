@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Workload } from "@/api/gen/types.gen";
-import { canChat, deploymentPhase, isLive, phaseTone, ttftStatus } from "./registries";
+import { canChat, deploymentPhase, isLive, phaseDisplay, ttftStatus } from "./registries";
 
 const replicas = (min: number, ready: number) => ({ min, max: 2, ready });
 
@@ -11,7 +11,7 @@ describe("deploymentPhase", () => {
       replicas: replicas(0, 0),
     });
     expect(phase).toBe("ScaledToZero");
-    expect(phaseTone[phase]).toEqual({
+    expect(phaseDisplay[phase]).toEqual({
       tone: "neutral",
       label: "Scaled to zero",
       changing: false,
@@ -81,9 +81,9 @@ describe("ttftStatus", () => {
   });
 });
 
-describe("phaseTone", () => {
+describe("phaseDisplay", () => {
   it("marks only Pending and Scaling as still changing", () => {
-    const changing = Object.entries(phaseTone)
+    const changing = Object.entries(phaseDisplay)
       .filter(([, info]) => info.changing)
       .map(([phase]) => phase);
     expect(changing.sort()).toEqual(["Pending", "Scaling"]);

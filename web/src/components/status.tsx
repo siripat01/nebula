@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { type DisplayPhase, phaseTone, type Tone } from "@/lib/registries";
+import { type DisplayPhase, phaseDisplay, type Tone } from "@/lib/registries";
 import { cn } from "@/lib/utils";
 
 const dotClass: Record<Tone, string> = {
@@ -15,7 +15,7 @@ interface StatusProps {
 }
 
 export function Status({ phase, children }: StatusProps) {
-  const { tone, label, changing } = phaseTone[phase];
+  const { tone, label, changing } = phaseDisplay[phase];
   return (
     <span className="inline-flex items-center gap-[7px] text-[13px] font-medium whitespace-nowrap">
       <i aria-hidden className={cn("relative size-2 shrink-0 rounded-full", dotClass[tone])}>

@@ -1,6 +1,7 @@
 import { CircleCheck, X } from "lucide-react";
 import { Toast } from "radix-ui";
 import { useSyncExternalStore } from "react";
+import { cn, ON_INK_CONTROL } from "@/lib/utils";
 
 interface ToastInput {
   title: string;
@@ -60,7 +61,10 @@ export function Toaster() {
           </div>
           <Toast.Close
             aria-label="Dismiss"
-            className="ml-auto grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-on-ink-soft outline-offset-0 hover:text-on-ink focus-visible:outline-on-ink"
+            className={cn(
+              ON_INK_CONTROL,
+              "ml-auto grid size-6 shrink-0 place-items-center rounded-md text-on-ink-soft",
+            )}
           >
             <X className="size-3.5" aria-hidden />
           </Toast.Close>

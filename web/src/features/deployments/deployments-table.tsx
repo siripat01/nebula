@@ -6,7 +6,7 @@ import { BurnRate } from "@/components/burn-rate";
 import { CloudBadge } from "@/components/cloud-badge";
 import { columnHelperFor, DataTable, dataTableFeatures } from "@/components/data-table";
 import { Status } from "@/components/status";
-import { clouds, deploymentPhase, phaseTone, ttftStatus } from "@/lib/registries";
+import { clouds, deploymentPhase, phaseDisplay, ttftStatus } from "@/lib/registries";
 
 export const VIRTUALIZE_ABOVE = 100;
 const ROW_HEIGHT = 49;
@@ -62,7 +62,7 @@ export const deploymentColumns = (maxUsdPerHour: number) =>
         </span>
       ),
     }),
-    helper.accessor((d) => phaseTone[deploymentPhase(d)].label, {
+    helper.accessor((d) => phaseDisplay[deploymentPhase(d)].label, {
       id: "status",
       header: "Status",
       sortFn: sortFn_text,

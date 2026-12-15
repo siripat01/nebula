@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Deployment, Metric } from "@/api/gen/types.gen";
 import { metricQuery } from "@/api/queries";
 import { CloudBadge } from "@/components/cloud-badge";
-import { CodeBlock } from "@/components/code-block";
+import { CodeBlock, type CodeTab } from "@/components/code-block";
 import { Panel } from "@/components/panel";
 import { StatTile } from "@/components/stat-tile";
 import { formatUsd } from "@/lib/format";
@@ -31,7 +31,7 @@ function shellQuote(text: string): string {
   return `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-export function endpointExamples({ endpoint, model }: Deployment) {
+export function endpointExamples({ endpoint, model }: Deployment): [CodeTab, ...CodeTab[]] {
   const body = JSON.stringify({ model, messages: [{ role: "user", content: "Hello" }] });
   return [
     {

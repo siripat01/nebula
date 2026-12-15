@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Rocket } from "lucide-react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { phaseTone } from "@/lib/registries";
+import { phaseDisplay } from "@/lib/registries";
 import { Alert } from "./alert";
 import { BurnRate, burnShare } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
@@ -32,8 +32,8 @@ describe("CloudBadge", () => {
 describe("Status", () => {
   const ring = (container: HTMLElement) => container.querySelector("[data-ring]");
   it("pulses a ring only for phases that are still changing", () => {
-    for (const [phase, { changing }] of Object.entries(phaseTone)) {
-      const { container, unmount } = render(<Status phase={phase as keyof typeof phaseTone} />);
+    for (const [phase, { changing }] of Object.entries(phaseDisplay)) {
+      const { container, unmount } = render(<Status phase={phase as keyof typeof phaseDisplay} />);
       expect(ring(container) !== null, phase).toBe(changing);
       unmount();
     }
@@ -53,10 +53,10 @@ describe("Status", () => {
     expect(screen.queryByText("Running")).not.toBeInTheDocument();
   });
   it("says every phase in words of its own, so color is never the only signal", () => {
-    const labels = Object.values(phaseTone).map(({ label }) => label);
+    const labels = Object.values(phaseDisplay).map(({ label }) => label);
     expect(new Set(labels).size).toBe(labels.length);
-    for (const [phase, { label }] of Object.entries(phaseTone)) {
-      const { unmount } = render(<Status phase={phase as keyof typeof phaseTone} />);
+    for (const [phase, { label }] of Object.entries(phaseDisplay)) {
+      const { unmount } = render(<Status phase={phase as keyof typeof phaseDisplay} />);
       expect(screen.getByText(label)).toBeInTheDocument();
       unmount();
     }
@@ -273,7 +273,7 @@ describe("CodeBlock", () => {
   const tabs = [
     { id: "curl", label: "curl", code: "curl https://x/v1" },
     { id: "python", label: "Python", code: 'OpenAI(base_url="https://x/v1")' },
-  ];
+  ] as const;
   it("shows one example at a time and switches with the arrow keys", async () => {
     render(<CodeBlock label="Examples" tabs={tabs} />);
     expect(screen.getByRole("tablist", { name: "Examples" })).toBeInTheDocument();
@@ -291,6 +291,14 @@ describe("CodeBlock", () => {
     await user.click(screen.getByRole("button", { name: "Copy" }));
     expect(await navigator.clipboard.readText()).toBe("curl https://x/v1");
     expect(screen.getByRole("status")).toHaveTextContent("Copied");
+  });
+  it("announces a failed copy instead of rejecting", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    render(<CodeBlock label="Examples" tabs={tabs} />);
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Copy failed");
+    expect(screen.getByRole("button", { name: "Copy failed" })).toBeInTheDocument();
   });
 });
 
