@@ -22,7 +22,7 @@ export function Status({ phase, children }: StatusProps) {
         {changing && (
           <span
             data-ring
-            className="absolute inset-0 animate-ping rounded-full border-[1.5px] border-current [animation-duration:1.8s] motion-reduce:hidden"
+            className="absolute inset-0 animate-ping rounded-full border-[1.5px] border-current [animation-duration:1.8s] motion-reduce:-inset-[3px] motion-reduce:animate-none"
           />
         )}
       </i>

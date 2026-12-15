@@ -38,9 +38,10 @@ describe("Status", () => {
       unmount();
     }
   });
-  it("hides the ring when the user prefers reduced motion", () => {
+  it("keeps the ring but stops its animation when the user prefers reduced motion", () => {
     const { container } = render(<Status phase="Scaling" />);
-    expect(ring(container)).toHaveClass("motion-reduce:hidden");
+    expect(ring(container)).toHaveClass("motion-reduce:animate-none");
+    expect(ring(container)).not.toHaveClass("motion-reduce:hidden");
   });
   it("shows the phase label by default", () => {
     render(<Status phase="Scaling" />);
