@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import type { Deployment, MetricSeries } from "@/api/gen/types.gen";
+import { Panel } from "@/components/panel";
 import { ScrollRegion } from "@/components/scroll-region";
 import { ChartContainer, ChartTooltipCard } from "@/components/ui/chart";
 import { clouds } from "@/lib/registries";
@@ -59,17 +60,15 @@ function SeriesChart({ series, spec, color, target }: SeriesChartProps) {
   };
 
   return (
-    <section
-      aria-label={spec.title}
-      className="rounded-lg border border-rule bg-surface px-4 pt-3.5 pb-3"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-base font-semibold">{spec.title}</h2>
-        <p className="tnum font-display text-xl font-semibold">
+    <Panel
+      title={spec.title}
+      actions={
+        <p className="tnum font-display text-xl font-semibold text-ink">
           {latest ? spec.format(latest.value) : "–"}
           <span className="sr-only"> now</span>
         </p>
-      </div>
+      }
+    >
       <ChartContainer
         config={{ value: { label: spec.title, color } }}
         label={summarize(spec, points)}
@@ -121,7 +120,7 @@ function SeriesChart({ series, spec, color, target }: SeriesChartProps) {
           />
         </LineChart>
       </ChartContainer>
-    </section>
+    </Panel>
   );
 }
 
@@ -154,40 +153,42 @@ function MetricsTable({ results }: { results: MetricSeries[] }) {
   const [first] = results;
   if (!first) return null;
   return (
-    <details className="mt-4 rounded-lg border border-rule bg-surface px-4 py-3">
-      <summary className="cursor-pointer text-sm font-medium">Show the data as a table</summary>
-      <ScrollRegion label="Metrics data" className="mt-3 max-h-72 overflow-auto">
-        <table className="tnum w-full border-collapse text-sm">
-          <caption className="sr-only">Metrics over the last hour, one row per minute</caption>
-          <thead className="sticky top-0 bg-surface">
-            <tr className="border-b border-rule text-left text-muted">
-              <th scope="col" className="px-2 py-1.5 font-medium">
-                Time
-              </th>
-              {results.map((s) => (
-                <th key={s.metric} scope="col" className="px-2 py-1.5 text-right font-medium">
-                  {metricSpecs[s.metric].title}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {first.points.map(([t], row) => (
-              <tr key={t} className="border-b border-rule last:border-b-0">
-                <th scope="row" className="px-2 py-1 text-left font-normal">
-                  {clockOf(t)}
+    <Panel className="mt-4">
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">Show the data as a table</summary>
+        <ScrollRegion label="Metrics data" className="mt-3 max-h-72 overflow-auto">
+          <table className="tnum w-full border-collapse text-sm">
+            <caption className="sr-only">Metrics over the last hour, one row per minute</caption>
+            <thead className="sticky top-0 bg-surface">
+              <tr className="border-b border-rule text-left text-muted">
+                <th scope="col" className="px-2 py-1.5 font-medium">
+                  Time
                 </th>
                 {results.map((s) => (
-                  <td key={s.metric} className="px-2 py-1 text-right">
-                    {metricSpecs[s.metric].format(s.points[row]?.[1] ?? 0)}
-                  </td>
+                  <th key={s.metric} scope="col" className="px-2 py-1.5 text-right font-medium">
+                    {metricSpecs[s.metric].title}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollRegion>
-    </details>
+            </thead>
+            <tbody>
+              {first.points.map(([t], row) => (
+                <tr key={t} className="border-b border-rule last:border-b-0">
+                  <th scope="row" className="px-2 py-1 text-left font-normal">
+                    {clockOf(t)}
+                  </th>
+                  {results.map((s) => (
+                    <td key={s.metric} className="px-2 py-1 text-right">
+                      {metricSpecs[s.metric].format(s.points[row]?.[1] ?? 0)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
+      </details>
+    </Panel>
   );
 }
 

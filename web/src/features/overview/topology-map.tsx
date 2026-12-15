@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Cluster, Workload } from "@/api/gen/types.gen";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { clouds, type Tone } from "@/lib/registries";
 import { cn } from "@/lib/utils";
@@ -99,25 +100,19 @@ export function TopologyMap({ clusters, workloads, now }: TopologyMapProps) {
   const { hub } = topology;
 
   return (
-    <section
-      aria-labelledby="map-title"
-      className="rounded-lg border border-rule bg-surface px-5 pt-3.5 pb-1.5"
+    <Panel
+      title="Where things run"
+      meta="Spokes pull work from the hub"
+      actions={
+        !tooMany && (
+          <Button variant="outline" size="sm" onClick={() => setAsTable((on) => !on)}>
+            {asTable ? "Show as map" : "Show as table"}
+          </Button>
+        )
+      }
     >
-      <div className="flex items-center justify-between gap-4">
-        <h2 id="map-title" className="font-display text-base font-semibold">
-          Where things run
-        </h2>
-        <div className="flex items-center gap-3 text-[13px] text-muted">
-          <span>Spokes pull work from the hub</span>
-          {!tooMany && (
-            <Button variant="outline" size="sm" onClick={() => setAsTable((on) => !on)}>
-              {asTable ? "Show as map" : "Show as table"}
-            </Button>
-          )}
-        </div>
-      </div>
       {table ? (
-        <div className="py-3">
+        <div>
           {tooMany && (
             <p className="mb-2 text-[13px] text-muted">
               With more than {MAX_MAP_SPOKES} spokes the map is shown as a table.
@@ -168,6 +163,6 @@ export function TopologyMap({ clusters, workloads, now }: TopologyMapProps) {
           ))}
         </svg>
       )}
-    </section>
+    </Panel>
   );
 }

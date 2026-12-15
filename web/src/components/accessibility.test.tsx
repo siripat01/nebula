@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { render } from "@testing-library/react";
 import axe from "axe-core";
+import { Rocket } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { Alert } from "./alert";
 import { BurnRate } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 import { ProblemState } from "./problem-state";
-import { StatusPill } from "./status-pill";
+import { Status } from "./status";
 import { Skeleton } from "./ui/skeleton";
 
 function Everything() {
@@ -29,7 +31,7 @@ function Everything() {
               <CloudBadge cloud="gcp" region="us-central1" />
             </td>
             <td>
-              <StatusPill phase="Running">Step 1,840 of 3,000</StatusPill>
+              <Status phase="Running">Step 1,840 of 3,000</Status>
             </td>
             <td>
               <BurnRate usdPerHour={1.06} max={2} />
@@ -40,7 +42,7 @@ function Everything() {
               <CloudBadge cloud="aws" region="us-east-1" />
             </td>
             <td>
-              <StatusPill phase="Failed" />
+              <Status phase="Failed" />
             </td>
             <td>
               <BurnRate usdPerHour={0.84} max={2} />
@@ -49,6 +51,7 @@ function Everything() {
         </tbody>
       </table>
       <EmptyState
+        icon={Rocket}
         title="No deployments"
         description="Create one."
         action={<button type="button">New</button>}
@@ -57,6 +60,10 @@ function Everything() {
         problem={{ title: "Service unavailable", detail: "Try again." }}
         onRetry={() => {}}
       />
+      <Alert tone="warn" title="Budget used" action={<button type="button">Set a cap</button>}>
+        86% with 16 days left.
+      </Alert>
+      <Alert tone="info" title="Dry run" />
       <Skeleton className="h-4 w-40" aria-hidden />
     </main>
   );

@@ -1,6 +1,6 @@
 import type { Cluster, Workload } from "@/api/gen/types.gen";
 import { formatDuration, formatUsd } from "@/lib/format";
-import { clouds, isLive, phaseTone, type Tone } from "@/lib/registries";
+import { clouds, isLive, phaseDisplay, type Tone } from "@/lib/registries";
 
 export const MAX_MAP_SPOKES = 4;
 
@@ -111,7 +111,7 @@ export function layoutChips(workloads: readonly Workload[]): Chip[] {
   const sorted = [...workloads].sort((a, b) => b.usdPerHour - a.usdPerHour);
   const items = sorted.map((w) => {
     const label = `${truncate(w.name)} · ${chipSuffix(w)}`;
-    return { key: w.name, label, tone: phaseTone[w.status.phase].tone, width: chipWidth(label) };
+    return { key: w.name, label, tone: phaseDisplay[w.status.phase].tone, width: chipWidth(label) };
   });
   const limit = CHIP.rowX + CHIP.rowWidth;
   const total = items.reduce((sum, item) => sum + item.width + CHIP.gap, CHIP.rowX) - CHIP.gap;

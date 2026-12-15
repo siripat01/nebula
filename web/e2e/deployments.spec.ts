@@ -4,6 +4,9 @@ import { expectNoA11yViolations, scenario } from "./support/scenario";
 
 const LIST = "/deployments?project=support-assistant";
 
+const filter = (page: Page, group: "Status" | "Cloud", option: string | RegExp) =>
+  page.getByRole("radiogroup", { name: group }).getByRole("radio", { name: option });
+
 const rowNames = (page: Page) =>
   page
     .getByRole("table", { name: "Deployments" })
@@ -70,16 +73,16 @@ test.describe("healthy", () => {
 
   test("filters by cloud and by status, and keeps the filters after a reload", async ({ page }) => {
     await page.goto(LIST);
-    await page.getByLabel("Cloud").selectOption({ label: "EKS" });
+    await filter(page, "Cloud", /^EKS/).click();
     await expect.poll(() => rowNames(page)).toEqual(["support-bot"]);
     await expect(page.getByRole("status")).toHaveText("1 of 2 deployments");
     await expect(page).toHaveURL(/cloud=aws/);
 
     await page.reload();
     await expect.poll(() => rowNames(page)).toEqual(["support-bot"]);
-    await expect(page.getByLabel("Cloud")).toHaveValue("aws");
+    await expect(filter(page, "Cloud", /^EKS/)).toBeChecked();
 
-    await page.getByLabel("Status").selectOption({ label: "Scaling" });
+    await filter(page, "Status", /^Scaling/).click();
     await expect(
       page.getByRole("heading", { name: "No deployments match these filters" }),
     ).toBeVisible();
@@ -92,9 +95,54 @@ test.describe("healthy", () => {
     page,
   }) => {
     await page.goto(LIST);
-    await page.getByLabel("Status").selectOption({ label: "Ready" });
+    await filter(page, "Status", /^Ready/).click();
     await expect.poll(() => rowNames(page)).toEqual(["support-bot"]);
-    await page.getByLabel("Status").selectOption({ label: "Scaled to zero" });
+    await filter(page, "Status", /^Scaled to zero/).click();
+    await expect.poll(() => rowNames(page)).toEqual(["nightly-summarizer"]);
+  });
+
+  test("counts each choice against the other filter", async ({ page }) => {
+    await page.goto(LIST);
+    await expect(filter(page, "Status", "All, 2")).toBeChecked();
+    await expect(filter(page, "Status", "Ready, 1")).toBeVisible();
+    await expect(filter(page, "Status", "Scaled to zero, 1")).toBeVisible();
+    await expect(filter(page, "Cloud", "EKS, 1")).toBeVisible();
+
+    await filter(page, "Cloud", /^EKS/).click();
+    await expect(page).toHaveURL(/cloud=aws/);
+    await expect(filter(page, "Status", "All, 1")).toBeVisible();
+    await expect(filter(page, "Status", "Ready, 1")).toBeVisible();
+    await expect(filter(page, "Status", "Scaled to zero, 0")).toBeVisible();
+
+    await filter(page, "Status", /^Ready/).click();
+    await expect(filter(page, "Cloud", "All, 1")).toBeVisible();
+    await expect(filter(page, "Cloud", "GKE, 0")).toBeVisible();
+  });
+
+  test("filter changes replace history, so Back leaves the page", async ({ page }) => {
+    await page.goto("/?project=support-assistant");
+    await page.getByRole("link", { name: /^Deployments/ }).click();
+    await expect(page).toHaveURL(/\/deployments\?/);
+    await filter(page, "Cloud", /^EKS/).click();
+    await expect(page).toHaveURL(/cloud=aws/);
+    await expect.poll(() => rowNames(page)).toEqual(["support-bot"]);
+    await filter(page, "Status", /^Ready/).click();
+    await expect(page).toHaveURL(/status=Ready/);
+
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/deployments/);
+    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  });
+
+  test("arrow keys move the choice within a filter", async ({ page }) => {
+    await page.goto(LIST);
+    await filter(page, "Cloud", /^All/).focus();
+    // Radix moves focus a tick after keydown and checks the radio only while the key is held, so a
+    // synthetic instant tap would skip the check. Hold the key as a person does.
+    await page.keyboard.down("ArrowRight");
+    await expect(page).toHaveURL(/cloud=/);
+    await page.keyboard.up("ArrowRight");
+    await expect(filter(page, "Cloud", /^GKE/)).toBeChecked();
     await expect.poll(() => rowNames(page)).toEqual(["nightly-summarizer"]);
   });
 
@@ -178,8 +226,8 @@ test.describe("degraded", () => {
     await page.goto(LIST);
     const bot = page.getByRole("row", { name: /support-bot/ });
     await expect(bot).toContainText("Failed");
-    await expect(page.getByLabel("Status")).toBeVisible();
-    await page.getByLabel("Status").selectOption({ label: "Failed" });
+    await expect(page.getByRole("radiogroup", { name: "Status" })).toBeVisible();
+    await filter(page, "Status", /^Failed/).click();
     await expect.poll(() => rowNames(page)).toEqual(["support-bot"]);
     await expectNoA11yViolations(page);
   });

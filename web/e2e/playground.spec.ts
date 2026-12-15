@@ -11,6 +11,10 @@ const PLAYGROUND = "/deployments/support-bot?project=support-assistant&tab=playg
 
 const reply = (page: Page) => page.getByTestId("reply");
 const send = (page: Page) => page.getByRole("button", { name: "Send" });
+const notice = (page: Page) =>
+  page
+    .getByRole("status")
+    .filter({ has: page.getByRole("heading", { name: "Playground unavailable" }) });
 
 function countGrowthFrames(page: Page): Promise<number> {
   return page.evaluate(
@@ -172,15 +176,13 @@ test.describe("a deployment that is not Ready", () => {
     expect(created.status()).toBe(201);
 
     await page.goto("/deployments/fresh-model?project=support-assistant&tab=playground");
-    await expect(page.getByRole("note")).toContainText(
-      "fresh-model is pending: Waiting for replicas",
-    );
+    await expect(notice(page)).toContainText("fresh-model is pending: Waiting for replicas");
     await expect(page.getByLabel("Prompt")).toBeDisabled();
     await expect(send(page)).toBeDisabled();
     await expectNoA11yViolations(page);
 
     await expect(send(page)).toBeEnabled({ timeout: READY_TIMEOUT_MS });
-    await expect(page.getByRole("note")).toHaveCount(0);
+    await expect(notice(page)).toHaveCount(0);
   });
 });
 
@@ -189,7 +191,7 @@ test.describe("degraded", () => {
 
   test("tells you a failed deployment cannot be used", async ({ page }) => {
     await page.goto(PLAYGROUND);
-    await expect(page.getByRole("note")).toContainText("support-bot is failed");
+    await expect(notice(page)).toContainText("support-bot is failed");
     await expect(send(page)).toBeDisabled();
   });
 });

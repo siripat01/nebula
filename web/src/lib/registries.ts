@@ -10,15 +10,21 @@ export type Tone = "ok" | "warn" | "bad" | "neutral";
 
 export type DisplayPhase = WorkloadPhase | DeploymentPhase | "ScaledToZero";
 
-export const phaseTone: Record<DisplayPhase, { tone: Tone; label: string }> = {
-  Running: { tone: "ok", label: "Running" },
-  Ready: { tone: "ok", label: "Ready" },
-  Succeeded: { tone: "neutral", label: "Succeeded" },
-  Pending: { tone: "warn", label: "Pending" },
-  Idle: { tone: "warn", label: "Idle" },
-  Scaling: { tone: "warn", label: "Scaling" },
-  Failed: { tone: "bad", label: "Failed" },
-  ScaledToZero: { tone: "neutral", label: "Scaled to zero" },
+interface PhaseInfo {
+  tone: Tone;
+  label: string;
+  changing: boolean;
+}
+
+export const phaseDisplay: Record<DisplayPhase, PhaseInfo> = {
+  Running: { tone: "ok", label: "Running", changing: false },
+  Ready: { tone: "ok", label: "Ready", changing: false },
+  Succeeded: { tone: "neutral", label: "Succeeded", changing: false },
+  Pending: { tone: "warn", label: "Pending", changing: true },
+  Idle: { tone: "warn", label: "Idle", changing: false },
+  Scaling: { tone: "warn", label: "Scaling", changing: true },
+  Failed: { tone: "bad", label: "Failed", changing: false },
+  ScaledToZero: { tone: "neutral", label: "Scaled to zero", changing: false },
 };
 
 export function deploymentPhase(d: Pick<Deployment, "status" | "replicas">): DisplayPhase {

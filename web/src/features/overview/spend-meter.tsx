@@ -1,6 +1,7 @@
 import { animate } from "motion/mini";
 import { useEffect, useRef } from "react";
 import type { SpendCategory, SpendSummary } from "@/api/gen/types.gen";
+import { Panel } from "@/components/panel";
 import { formatUsd } from "@/lib/format";
 
 const categories: Record<SpendCategory, { label: string; swatch: string; order: number }> = {
@@ -61,40 +62,39 @@ export function SpendMeter({ spend }: { spend: SpendSummary }) {
   const total = rows.reduce((sum, row) => sum + row.usdPerHour, 0);
 
   return (
-    <section
-      aria-label="Spend"
-      className="tnum grid grid-cols-[auto_1fr] items-center gap-x-7 gap-y-1.5 rounded-lg border border-rule bg-surface px-5 py-[18px]"
-    >
-      <div className="font-display text-[44px] leading-none font-semibold tracking-[-0.01em]">
-        <Ticker text={formatUsd(spend.usdPerHour)} />
-        <small className="mt-1.5 block font-sans text-[13px] font-normal tracking-normal text-muted">
-          per hour right now
-        </small>
-      </div>
-      <div>
-        <div className="flex h-2.5 overflow-hidden rounded-[5px] bg-rule" aria-hidden>
-          {total > 0 &&
-            rows.map(({ category, usdPerHour }) => (
-              <i
-                key={category}
-                className={categories[category].swatch}
-                style={{ width: `${(usdPerHour / total) * 100}%` }}
-              />
-            ))}
+    <Panel aria-label="Spend">
+      <div className="tnum grid grid-cols-[auto_1fr] items-center gap-x-7 gap-y-1.5">
+        <div className="font-display text-[44px] leading-none font-semibold tracking-[-0.01em]">
+          <Ticker text={formatUsd(spend.usdPerHour)} />
+          <small className="mt-1.5 block font-sans text-[13px] font-normal tracking-normal text-muted">
+            per hour right now
+          </small>
         </div>
-        <ul className="mt-2 flex flex-wrap gap-x-[18px] gap-y-1.5 text-[13px] text-muted">
-          {rows.map(({ category, usdPerHour }) => (
-            <li key={category}>
-              <i
-                className={`mr-1.5 inline-block size-[9px] rounded-[2px] align-[-1px] ${categories[category].swatch}`}
-                aria-hidden
-              />
-              {categories[category].label} {formatUsd(usdPerHour, { perHour: true })}
-            </li>
-          ))}
-        </ul>
-        <Forecast spend={spend} />
+        <div>
+          <div className="flex h-2.5 overflow-hidden rounded-[5px] bg-rule" aria-hidden>
+            {total > 0 &&
+              rows.map(({ category, usdPerHour }) => (
+                <i
+                  key={category}
+                  className={categories[category].swatch}
+                  style={{ width: `${(usdPerHour / total) * 100}%` }}
+                />
+              ))}
+          </div>
+          <ul className="mt-2 flex flex-wrap gap-x-[18px] gap-y-1.5 text-[13px] text-muted">
+            {rows.map(({ category, usdPerHour }) => (
+              <li key={category}>
+                <i
+                  className={`mr-1.5 inline-block size-[9px] rounded-[2px] align-[-1px] ${categories[category].swatch}`}
+                  aria-hidden
+                />
+                {categories[category].label} {formatUsd(usdPerHour, { perHour: true })}
+              </li>
+            ))}
+          </ul>
+          <Forecast spend={spend} />
+        </div>
       </div>
-    </section>
+    </Panel>
   );
 }

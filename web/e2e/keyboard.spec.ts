@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { scenario } from "./support/scenario";
+import { expectNoA11yViolations, scenario } from "./support/scenario";
 
 test.use(scenario("healthy", "keyboard"));
 
@@ -27,6 +27,7 @@ test("the shell and Overview are reachable in reading order", async ({ page }) =
   await expect(page.getByRole("table", { name: "Running now" })).toBeVisible();
   await expectTabOrder(page, [
     ["link", "Skip to content"],
+    ["button", "Search"],
     ["link", "Overview"],
     ["link", /^Deployments/],
     ["combobox", "Project"],
@@ -61,8 +62,8 @@ test("keyboard only: Deployments, a detail page, its tabs, the Playground, then 
   await expectTabOrder(page, [
     ["combobox", "Project"],
     ["link", "New deployment"],
-    ["combobox", "Status"],
-    ["combobox", "Cloud"],
+    ["radio", /^All, 2$/],
+    ["radio", /^All, 2$/],
   ]);
   await tabTo(page, page.getByRole("button", { name: "Name" }));
   await page.keyboard.press("Enter");
@@ -119,4 +120,78 @@ test("keyboard only: Deployments, a detail page, its tabs, the Playground, then 
     "gke-spoke-us-central1",
   );
   await tabTo(page, page.getByRole("button", { name: "Create deployment" }));
+});
+
+test("the command palette opens with Ctrl+K, filters, and goes where Enter says", async ({
+  page,
+}) => {
+  await page.goto("/?project=support-assistant");
+  await expect(page.getByRole("table", { name: "Running now" })).toBeVisible();
+  await page.keyboard.press("Control+K");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  const search = palette.getByRole("combobox");
+  await expect(search).toBeFocused();
+  await expect(palette.getByRole("option", { name: "Overview" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expectNoA11yViolations(page);
+
+  await page.keyboard.type("qwen");
+  await expect(palette.getByRole("option")).toHaveCount(1);
+  await expect(palette.getByRole("option", { name: /support-bot/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/deployments\/support-bot\?.*project=support-assistant/);
+  await expect(page.getByRole("heading", { level: 1, name: "support-bot" })).toBeVisible();
+  await expect(palette).toHaveCount(0);
+});
+
+test("the command palette moves with the arrow keys, switches project, and Escape returns focus", async ({
+  page,
+}) => {
+  await page.goto("/?project=support-assistant");
+  await expect(page.getByRole("table", { name: "Running now" })).toBeVisible();
+  const trigger = page.getByRole("button", { name: "Search" });
+  await trigger.click();
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(palette.getByRole("combobox")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(palette.getByRole("option", { name: "Deployments" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(palette.getByRole("option").last()).toHaveAttribute("aria-selected", "true");
+
+  await page.keyboard.type("research");
+  await expect(palette.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/project=research-sandbox/);
+
+  await page.keyboard.press("Control+K");
+  await expect(palette).toBeVisible();
+  await page.keyboard.type("zzzz");
+  await expect(palette.getByRole("status")).toHaveText('No match for "zzzz".');
+  await page.keyboard.press("Escape");
+  await expect(palette).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test("Escape returns focus to the control that had it when the palette opened", async ({
+  page,
+}) => {
+  await page.goto("/deployments?project=support-assistant");
+  await expect(page.getByRole("link", { name: "support-bot" })).toBeVisible();
+  const sort = page.getByRole("button", { name: "Name" });
+  await sort.focus();
+  await page.keyboard.press("Control+K");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(palette.getByRole("combobox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(palette).toHaveCount(0);
+  await expect(sort).toBeFocused();
 });

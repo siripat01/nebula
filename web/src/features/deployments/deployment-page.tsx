@@ -4,7 +4,7 @@ import { lazy, Suspense } from "react";
 import { deploymentQuery } from "@/api/queries";
 import { PageHeader } from "@/components/page-header";
 import { ProblemState } from "@/components/problem-state";
-import { StatusPill } from "@/components/status-pill";
+import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toProblem } from "@/lib/problem";
@@ -64,7 +64,7 @@ export function DeploymentPage() {
       <PageHeader
         title={deployment.name}
         subtitle={deployment.status.message}
-        action={<StatusPill phase={deploymentPhase(deployment)} />}
+        action={<Status phase={deploymentPhase(deployment)} />}
       />
       <TabNav current={tab} />
       <div className="mt-5">
