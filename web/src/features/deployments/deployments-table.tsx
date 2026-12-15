@@ -34,8 +34,12 @@ export const deploymentColumns = (maxUsdPerHour: number) =>
       id: "model",
       header: "Model",
       sortFn: sortFn_text,
-      meta: { width: "w-[210px]" },
-      cell: ({ getValue }) => <span className="truncate text-muted">{getValue()}</span>,
+      meta: { width: "w-[204px]" },
+      cell: ({ getValue }) => (
+        <span className="block truncate text-muted" title={getValue()}>
+          {getValue()}
+        </span>
+      ),
     }),
     helper.accessor((d) => clouds[d.cloud].label, {
       id: "cloud",
@@ -62,21 +66,21 @@ export const deploymentColumns = (maxUsdPerHour: number) =>
       id: "status",
       header: "Status",
       sortFn: sortFn_text,
-      meta: { width: "w-[132px]" },
+      meta: { width: "w-[116px]" },
       cell: ({ row }) => <Status phase={deploymentPhase(row.original)} />,
     }),
     helper.accessor((d) => d.metrics.requestsPerSecond, {
       id: "rps",
       header: "Requests/s",
       sortFn: sortFn_basic,
-      meta: { width: "w-[104px]", align: "right" },
+      meta: { width: "w-[96px]", align: "right" },
       cell: ({ getValue }) => <span>{getValue()}</span>,
     }),
     helper.accessor((d) => d.metrics.ttftP95Ms, {
       id: "ttft",
       header: "p95 TTFT",
       sortFn: sortFn_basic,
-      meta: { width: "w-[100px]", align: "right" },
+      meta: { width: "w-[96px]", align: "right" },
       cell: ({ row: { original: d } }) => {
         const ttft = ttftStatus(d);
         if (ttft.state === "idle") return <span className="text-muted">–</span>;
