@@ -4,7 +4,7 @@ import type { Cluster, Workload } from "@/api/gen/types.gen";
 import { BurnRate } from "@/components/burn-rate";
 import { CloudBadge } from "@/components/cloud-badge";
 import { columnHelperFor, DataTable, dataTableFeatures } from "@/components/data-table";
-import { StatusPill } from "@/components/status-pill";
+import { Status } from "@/components/status";
 import { gpuSummary } from "./gpu-summary";
 
 const helper = columnHelperFor<Workload>();
@@ -42,7 +42,7 @@ export function RunningTable({ workloads, clusters }: RunningTableProps) {
           id: "status",
           header: "Status",
           cell: ({ row }) => (
-            <StatusPill phase={row.original.status.phase}>{row.original.status.message}</StatusPill>
+            <Status phase={row.original.status.phase}>{row.original.status.message}</Status>
           ),
         }),
         helper.accessor("usdPerHour", {

@@ -5,7 +5,7 @@ import type { Deployment } from "@/api/gen/types.gen";
 import { BurnRate } from "@/components/burn-rate";
 import { CloudBadge } from "@/components/cloud-badge";
 import { columnHelperFor, DataTable, dataTableFeatures } from "@/components/data-table";
-import { StatusPill } from "@/components/status-pill";
+import { Status } from "@/components/status";
 import { clouds, deploymentPhase, phaseTone, ttftStatus } from "@/lib/registries";
 
 export const VIRTUALIZE_ABOVE = 100;
@@ -63,7 +63,7 @@ export const deploymentColumns = (maxUsdPerHour: number) =>
       header: "Status",
       sortFn: sortFn_text,
       meta: { width: "w-[88px]" },
-      cell: ({ row }) => <StatusPill phase={deploymentPhase(row.original)} />,
+      cell: ({ row }) => <Status phase={deploymentPhase(row.original)} />,
     }),
     helper.accessor((d) => d.metrics.requestsPerSecond, {
       id: "rps",

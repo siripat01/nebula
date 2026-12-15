@@ -11,7 +11,11 @@ describe("deploymentPhase", () => {
       replicas: replicas(0, 0),
     });
     expect(phase).toBe("ScaledToZero");
-    expect(phaseTone[phase]).toEqual({ tone: "neutral", label: "Scaled to zero" });
+    expect(phaseTone[phase]).toEqual({
+      tone: "neutral",
+      label: "Scaled to zero",
+      changing: false,
+    });
   });
   it("keeps Ready when a replica serves", () => {
     expect(
@@ -74,5 +78,14 @@ describe("ttftStatus", () => {
   it("is ok at or under the target and over above it", () => {
     expect(ttftStatus(deployment(800))).toEqual({ state: "ok", ms: 800, target: 800 });
     expect(ttftStatus(deployment(801))).toEqual({ state: "over", ms: 801, target: 800 });
+  });
+});
+
+describe("phaseTone", () => {
+  it("marks only Pending and Scaling as still changing", () => {
+    const changing = Object.entries(phaseTone)
+      .filter(([, info]) => info.changing)
+      .map(([phase]) => phase);
+    expect(changing.sort()).toEqual(["Pending", "Scaling"]);
   });
 });

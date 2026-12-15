@@ -8,7 +8,7 @@ import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
 import { Panel } from "./panel";
 import { ProblemState } from "./problem-state";
-import { StatusPill } from "./status-pill";
+import { Status } from "./status";
 
 describe("CloudBadge", () => {
   it("names the cloud and region in text", () => {
@@ -21,13 +21,25 @@ describe("CloudBadge", () => {
   });
 });
 
-describe("StatusPill", () => {
+describe("Status", () => {
+  const ring = (container: HTMLElement) => container.querySelector("[data-ring]");
+  it("pulses a ring only for phases that are still changing", () => {
+    for (const [phase, { changing }] of Object.entries(phaseTone)) {
+      const { container, unmount } = render(<Status phase={phase as keyof typeof phaseTone} />);
+      expect(ring(container) !== null, phase).toBe(changing);
+      unmount();
+    }
+  });
+  it("hides the ring when the user prefers reduced motion", () => {
+    const { container } = render(<Status phase="Scaling" />);
+    expect(ring(container)).toHaveClass("motion-reduce:hidden");
+  });
   it("shows the phase label by default", () => {
-    render(<StatusPill phase="Scaling" />);
+    render(<Status phase="Scaling" />);
     expect(screen.getByText("Scaling")).toBeInTheDocument();
   });
   it("shows the message in place of the label", () => {
-    render(<StatusPill phase="Running">Step 1,840 of 3,000</StatusPill>);
+    render(<Status phase="Running">Step 1,840 of 3,000</Status>);
     expect(screen.getByText("Step 1,840 of 3,000")).toBeInTheDocument();
     expect(screen.queryByText("Running")).not.toBeInTheDocument();
   });
@@ -35,7 +47,7 @@ describe("StatusPill", () => {
     const labels = Object.values(phaseTone).map(({ label }) => label);
     expect(new Set(labels).size).toBe(labels.length);
     for (const [phase, { label }] of Object.entries(phaseTone)) {
-      const { unmount } = render(<StatusPill phase={phase as keyof typeof phaseTone} />);
+      const { unmount } = render(<Status phase={phase as keyof typeof phaseTone} />);
       expect(screen.getByText(label)).toBeInTheDocument();
       unmount();
     }

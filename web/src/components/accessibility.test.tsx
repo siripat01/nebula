@@ -8,7 +8,7 @@ import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 import { ProblemState } from "./problem-state";
-import { StatusPill } from "./status-pill";
+import { Status } from "./status";
 import { Skeleton } from "./ui/skeleton";
 
 function Everything() {
@@ -30,7 +30,7 @@ function Everything() {
               <CloudBadge cloud="gcp" region="us-central1" />
             </td>
             <td>
-              <StatusPill phase="Running">Step 1,840 of 3,000</StatusPill>
+              <Status phase="Running">Step 1,840 of 3,000</Status>
             </td>
             <td>
               <BurnRate usdPerHour={1.06} max={2} />
@@ -41,7 +41,7 @@ function Everything() {
               <CloudBadge cloud="aws" region="us-east-1" />
             </td>
             <td>
-              <StatusPill phase="Failed" />
+              <Status phase="Failed" />
             </td>
             <td>
               <BurnRate usdPerHour={0.84} max={2} />
