@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { CommandPaletteTrigger } from "@/components/command-palette-trigger";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { useSelectedProject } from "@/lib/project";
 import { useNavCounts } from "@/lib/use-nav-counts";
@@ -53,6 +54,9 @@ export function SidebarNav() {
   return (
     <aside className="flex flex-col md:sticky md:top-0 md:h-screen bg-ink px-3.5 py-5 text-on-ink-soft">
       <div className="mx-2.5 mb-6 font-display text-lg font-bold text-on-ink">nebula</div>
+      <div className="mb-3">
+        <CommandPaletteTrigger />
+      </div>
       <nav aria-label="Main">
         <ul className="flex flex-col gap-0.5">
           <li>
