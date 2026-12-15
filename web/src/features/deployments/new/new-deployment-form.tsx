@@ -2,7 +2,7 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { type Control, Controller, useForm, useWatch } from "react-hook-form";
 import {
   createDeploymentMutation,
   listDeploymentsQueryKey,
@@ -32,18 +32,59 @@ import { PlacementPreview } from "./placement-preview";
 
 interface Preview {
   placement: Placement;
-  fingerprint: string;
-  minReplicas: number;
-  maxReplicas: number;
+  values: FormValues;
+}
+
+// A placement preview prices max(minReplicas, 1) replicas: the contract's usdPerHour is for the
+// GPUs the preview needs, and the mock sizes that from the minimum.
+function usdPerReplicaHour(placement: Placement, minReplicas: number): number {
+  return placement.chosen.usdPerHour / Math.max(minReplicas, 1);
 }
 
 function previewCost(preview: Preview | undefined, stale: boolean): string | undefined {
   if (!preview) return undefined;
-  const { minReplicas, maxReplicas, placement } = preview;
-  const perReplica = placement.chosen.usdPerHour / Math.max(minReplicas, 1);
-  const cost = formatUsd(perReplica * maxReplicas, { perHour: true });
-  const noun = maxReplicas === 1 ? "replica" : "replicas";
-  return `Up to ${cost} at ${maxReplicas} ${noun}${stale ? ", out of date" : ""}`;
+  const { placement, values } = preview;
+  const cost = formatUsd(usdPerReplicaHour(placement, values.minReplicas) * values.maxReplicas, {
+    perHour: true,
+  });
+  const noun = values.maxReplicas === 1 ? "replica" : "replicas";
+  return `Up to ${cost} at ${values.maxReplicas} ${noun}${stale ? ", out of date" : ""}`;
+}
+
+interface ReplicaFieldProps {
+  control: Control<FormValues>;
+  name: "minReplicas" | "maxReplicas";
+  label: string;
+  min: number;
+  hint?: string;
+  error?: string;
+}
+
+function ReplicaField({ control, name, label, min, hint, error }: ReplicaFieldProps) {
+  const which = name === "minReplicas" ? "minimum" : "maximum";
+  return (
+    <Field label={label} hint={hint} error={error}>
+      {(props) => (
+        <Controller
+          control={control}
+          name={name}
+          render={({ field }) => (
+            <NumberField
+              {...props}
+              name={field.name}
+              ref={field.ref}
+              value={field.value}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              min={min}
+              decrementLabel={`Fewer ${which} replicas`}
+              incrementLabel={`More ${which} replicas`}
+            />
+          )}
+        />
+      )}
+    </Field>
+  );
 }
 
 const isPlacement = (data: object): data is Placement => "chosen" in data;
@@ -61,7 +102,7 @@ export function NewDeploymentForm({ project }: { project: string }) {
   const { register, handleSubmit, control, getValues, setError, formState } = form;
   const { errors } = formState;
   const current = JSON.stringify(useWatch({ control }));
-  const stale = preview !== undefined && preview.fingerprint !== current;
+  const stale = preview !== undefined && JSON.stringify(preview.values) !== current;
 
   const dryRun = useMutation(createDeploymentMutation());
   const create = useMutation(createDeploymentMutation());
@@ -76,18 +117,13 @@ export function NewDeploymentForm({ project }: { project: string }) {
 
   function runPreview(values: FormValues) {
     create.reset();
-    const fingerprint = JSON.stringify(getValues());
+    const previewed = getValues();
     dryRun.mutate(
       { path: { project }, query: { dryRun: true }, body: toSpec(values) },
       {
         onSuccess: (data) => {
           if (isPlacement(data)) {
-            setPreview({
-              placement: data,
-              fingerprint,
-              minReplicas: values.minReplicas,
-              maxReplicas: values.maxReplicas,
-            });
+            setPreview({ placement: data, values: previewed });
           }
         },
         onError: fail,
@@ -177,46 +213,21 @@ export function NewDeploymentForm({ project }: { project: string }) {
             )}
           </Field>
           <div className="grid grid-cols-2 items-start gap-4">
-            <Field label="Minimum replicas" error={errors.minReplicas?.message}>
-              {(props) => (
-                <Controller
-                  control={control}
-                  name="minReplicas"
-                  render={({ field }) => (
-                    <NumberField
-                      {...props}
-                      {...field}
-                      onValueChange={field.onChange}
-                      min={0}
-                      decrementLabel="Fewer minimum replicas"
-                      incrementLabel="More minimum replicas"
-                    />
-                  )}
-                />
-              )}
-            </Field>
-            <Field
+            <ReplicaField
+              control={control}
+              name="minReplicas"
+              label="Minimum replicas"
+              min={0}
+              error={errors.minReplicas?.message}
+            />
+            <ReplicaField
+              control={control}
+              name="maxReplicas"
               label="Maximum replicas"
+              min={1}
               hint={previewCost(preview, stale)}
               error={errors.maxReplicas?.message}
-            >
-              {(props) => (
-                <Controller
-                  control={control}
-                  name="maxReplicas"
-                  render={({ field }) => (
-                    <NumberField
-                      {...props}
-                      {...field}
-                      onValueChange={field.onChange}
-                      min={1}
-                      decrementLabel="Fewer maximum replicas"
-                      incrementLabel="More maximum replicas"
-                    />
-                  )}
-                />
-              )}
-            </Field>
+            />
           </div>
           <Field
             label="Time to first token target (ms)"
