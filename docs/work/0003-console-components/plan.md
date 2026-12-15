@@ -4,7 +4,7 @@ status: built              # draft | accepted | rejected | built | shipped
 spec: ./spec.md
 accepted_by: Siripat
 accepted_on: 2026-12-15
-pr:
+pr: https://github.com/siripat01/nebula/pull/2
 ---
 
 # Plan: Console component set, built in-house from the gallery picks
