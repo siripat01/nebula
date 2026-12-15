@@ -9,6 +9,7 @@ import {
   listWorkloadsQueryKey,
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Placement } from "@/api/gen/types.gen";
+import { Panel } from "@/components/panel";
 import { ProblemState } from "@/components/problem-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,98 +109,94 @@ export function NewDeploymentForm({ project }: { project: string }) {
 
   return (
     <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-      <form
-        noValidate
-        onSubmit={handleSubmit(runPreview)}
-        aria-label="Deployment settings"
-        className="flex flex-col gap-4 rounded-lg border border-rule bg-surface p-5"
-      >
-        <Field
-          label="Name"
-          hint="Lowercase letters, digits and dashes."
-          error={errors.name?.message}
+      <Panel>
+        <form
+          noValidate
+          onSubmit={handleSubmit(runPreview)}
+          aria-label="Deployment settings"
+          className="flex flex-col gap-4"
         >
-          {(control) => (
-            <Input {...control} autoComplete="off" spellCheck={false} {...register("name")} />
-          )}
-        </Field>
-        <Field label="Model" error={errors.model?.message}>
-          {(control) => (
-            <Input {...control} autoComplete="off" spellCheck={false} {...register("model")} />
-          )}
-        </Field>
-        <p className="text-[13px] text-muted">Served with vLLM.</p>
-        <Field label="Tier" hint={TIERS[tier].hint}>
-          {(control) => (
-            <NativeSelect {...control} {...register("tier")}>
-              {TIER_OPTIONS.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </Field>
-        <Field label="GPU pool" hint={POOLS.find((p) => p.value === pool)?.hint}>
-          {(control) => (
-            <NativeSelect {...control} {...register("pool")}>
-              {POOLS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Minimum replicas" error={errors.minReplicas?.message}>
+          <Field
+            label="Name"
+            hint="Lowercase letters, digits and dashes."
+            error={errors.name?.message}
+          >
+            {(control) => (
+              <Input {...control} autoComplete="off" spellCheck={false} {...register("name")} />
+            )}
+          </Field>
+          <Field label="Model" error={errors.model?.message}>
+            {(control) => (
+              <Input {...control} autoComplete="off" spellCheck={false} {...register("model")} />
+            )}
+          </Field>
+          <p className="text-[13px] text-muted">Served with vLLM.</p>
+          <Field label="Tier" hint={TIERS[tier].hint}>
+            {(control) => (
+              <NativeSelect {...control} {...register("tier")}>
+                {TIER_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field label="GPU pool" hint={POOLS.find((p) => p.value === pool)?.hint}>
+            {(control) => (
+              <NativeSelect {...control} {...register("pool")}>
+                {POOLS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Minimum replicas" error={errors.minReplicas?.message}>
+              {(control) => (
+                <Input
+                  {...control}
+                  type="number"
+                  inputMode="numeric"
+                  {...register("minReplicas", { valueAsNumber: true })}
+                />
+              )}
+            </Field>
+            <Field label="Maximum replicas" error={errors.maxReplicas?.message}>
+              {(control) => (
+                <Input
+                  {...control}
+                  type="number"
+                  inputMode="numeric"
+                  {...register("maxReplicas", { valueAsNumber: true })}
+                />
+              )}
+            </Field>
+          </div>
+          <Field
+            label="Time to first token target (ms)"
+            hint="The 95th percentile the deployment should stay under."
+            error={errors.ttftP95Ms?.message}
+          >
             {(control) => (
               <Input
                 {...control}
                 type="number"
                 inputMode="numeric"
-                {...register("minReplicas", { valueAsNumber: true })}
+                {...register("ttftP95Ms", { valueAsNumber: true })}
               />
             )}
           </Field>
-          <Field label="Maximum replicas" error={errors.maxReplicas?.message}>
-            {(control) => (
-              <Input
-                {...control}
-                type="number"
-                inputMode="numeric"
-                {...register("maxReplicas", { valueAsNumber: true })}
-              />
-            )}
-          </Field>
-        </div>
-        <Field
-          label="Time to first token target (ms)"
-          hint="The 95th percentile the deployment should stay under."
-          error={errors.ttftP95Ms?.message}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              type="number"
-              inputMode="numeric"
-              {...register("ttftP95Ms", { valueAsNumber: true })}
-            />
-          )}
-        </Field>
-        <Button type="submit" className="self-start" disabled={dryRun.isPending}>
-          {dryRun.isPending ? "Checking placement" : "Preview placement"}
-        </Button>
-      </form>
+          <Button type="submit" className="self-start" disabled={dryRun.isPending}>
+            {dryRun.isPending ? "Checking placement" : "Preview placement"}
+          </Button>
+        </form>
+      </Panel>
 
-      <section
-        aria-labelledby="placement-heading"
-        className="rounded-lg border border-rule bg-surface p-5"
-      >
-        <h2 id="placement-heading" className="font-display text-base font-semibold">
-          Placement
-        </h2>
-        <div aria-live="polite" className="mt-3 flex flex-col gap-4">
+      <Panel title="Placement">
+        <div aria-live="polite" className="flex flex-col gap-4">
           {problem && <ProblemState problem={problem} />}
           {preview ? (
             <>
@@ -217,7 +214,7 @@ export function NewDeploymentForm({ project }: { project: string }) {
             </p>
           )}
         </div>
-      </section>
+      </Panel>
     </div>
   );
 }

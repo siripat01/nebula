@@ -65,7 +65,7 @@ export function RunningTable({ workloads, clusters }: RunningTableProps) {
     <DataTable
       table={table}
       label="Running now, scrollable"
-      tableProps={{ "aria-labelledby": "running-title", className: "mt-2" }}
+      tableProps={{ "aria-label": "Running now", className: "mt-2" }}
     />
   );
 }

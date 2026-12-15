@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { Deployment } from "@/api/gen/types.gen";
+import { Panel } from "@/components/panel";
 import { ProblemState } from "@/components/problem-state";
 import { Button } from "@/components/ui/button";
 import { toProblem } from "@/lib/problem";
@@ -97,65 +98,62 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
           {blocked}
         </p>
       )}
-      <form
-        className="rounded-lg border border-rule bg-surface p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send(prompt.trim());
-        }}
-      >
-        <label htmlFor="prompt" className="text-sm font-medium">
-          Prompt
-        </label>
-        <textarea
-          id="prompt"
-          value={prompt}
-          rows={3}
-          disabled={Boolean(blocked)}
-          onChange={(event) => setPrompt(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              void send(prompt.trim());
-            }
+      <Panel>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send(prompt.trim());
           }}
-          className="mt-1.5 block w-full resize-y rounded-md border border-input bg-surface px-3 py-2 text-sm disabled:opacity-60"
-        />
-        <div className="mt-3 flex items-center gap-3">
-          {streaming ? (
-            // A separate key makes Stop its own element. If React reused the Send button, the click that
-            // stops the reply would turn it back into a submit button before the browser's default
-            // action ran, and the form would send the prompt again.
-            <Button key="stop" type="button" variant="outline" onClick={stop} {...actionButton}>
-              Stop
-            </Button>
-          ) : (
-            <Button
-              key="send"
-              type="submit"
-              disabled={Boolean(blocked) || prompt.trim() === ""}
-              {...actionButton}
-            >
-              Send
-            </Button>
-          )}
-          <span className="text-[13px] text-muted">Ctrl or Cmd with Enter also sends.</span>
-        </div>
-      </form>
+        >
+          <label htmlFor="prompt" className="text-sm font-medium">
+            Prompt
+          </label>
+          <textarea
+            id="prompt"
+            value={prompt}
+            rows={3}
+            disabled={Boolean(blocked)}
+            onChange={(event) => setPrompt(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                void send(prompt.trim());
+              }
+            }}
+            className="mt-1.5 block w-full resize-y rounded-md border border-input bg-surface px-3 py-2 text-sm disabled:opacity-60"
+          />
+          <div className="mt-3 flex items-center gap-3">
+            {streaming ? (
+              // A separate key makes Stop its own element. If React reused the Send button, the click that
+              // stops the reply would turn it back into a submit button before the browser's default
+              // action ran, and the form would send the prompt again.
+              <Button key="stop" type="button" variant="outline" onClick={stop} {...actionButton}>
+                Stop
+              </Button>
+            ) : (
+              <Button
+                key="send"
+                type="submit"
+                disabled={Boolean(blocked) || prompt.trim() === ""}
+                {...actionButton}
+              >
+                Send
+              </Button>
+            )}
+            <span className="text-[13px] text-muted">Ctrl or Cmd with Enter also sends.</span>
+          </div>
+        </form>
+      </Panel>
 
-      <section
-        aria-labelledby="reply-title"
-        className="rounded-lg border border-rule bg-surface p-4"
+      <Panel
+        title="Reply"
         aria-busy={streaming}
-      >
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 id="reply-title" className="font-display text-base font-semibold">
-            Reply
-          </h3>
-          <p role="status" className="text-[13px] text-muted">
+        actions={
+          <p role="status" className="text-[13px] font-normal text-muted">
             {statusLine(state.kind)}
           </p>
-        </div>
+        }
+      >
         {state.kind !== "idle" && (
           <p className="mt-2 text-[13px] text-muted">You asked: {state.sent}</p>
         )}
@@ -194,7 +192,7 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
             <ProblemState problem={state.problem} onRetry={() => void send(state.sent)} />
           </div>
         )}
-      </section>
+      </Panel>
     </section>
   );
 }

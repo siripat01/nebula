@@ -4,6 +4,7 @@ import type { SortingState } from "@tanstack/react-table";
 import { deploymentsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useProject } from "@/lib/project";
@@ -89,7 +90,7 @@ export function DeploymentsPage() {
         action={newDeployment}
       />
     ) : (
-      <section className="rounded-lg border border-rule bg-surface px-5 pt-4 pb-2">
+      <Panel>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <Filters />
           <p role="status" className="text-[13px] text-muted">
@@ -139,7 +140,7 @@ export function DeploymentsPage() {
         {data.nextCursor !== null && (
           <p className="py-3 text-[13px] text-muted">Showing the first {all.length} deployments.</p>
         )}
-      </section>
+      </Panel>
     );
 
   return (

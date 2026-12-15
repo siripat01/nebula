@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { clustersQuery, spendQuery, workloadsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/format";
 import { useProject } from "@/lib/project";
@@ -53,30 +54,20 @@ export function OverviewPage() {
           workloads={workloads.data.items}
           now={clusters.dataUpdatedAt}
         />
-        <section
-          aria-labelledby="running-title"
-          className="rounded-lg border border-rule bg-surface px-5 pt-3.5 pb-2"
+        <Panel
+          title="Running now"
+          meta={`${live.length} ${live.length === 1 ? "workload" : "workloads"}, sorted by cost`}
         >
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="running-title" className="font-display text-base font-semibold">
-              Running now
-            </h2>
-            <span className="text-[13px] text-muted">
-              {live.length} {live.length === 1 ? "workload" : "workloads"}, sorted by cost
-            </span>
-          </div>
           {live.length === 0 ? (
-            <div className="py-4">
-              <EmptyState
-                title="Nothing is running"
-                description="Deploy a model and it shows up here with its cost."
-                action={newDeployment}
-              />
-            </div>
+            <EmptyState
+              title="Nothing is running"
+              description="Deploy a model and it shows up here with its cost."
+              action={newDeployment}
+            />
           ) : (
             <RunningTable workloads={live} clusters={clusters.data.items} />
           )}
-        </section>
+        </Panel>
       </div>
     </>
   );

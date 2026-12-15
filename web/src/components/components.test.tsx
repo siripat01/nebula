@@ -5,6 +5,7 @@ import { phaseTone } from "@/lib/registries";
 import { BurnRate, burnShare } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
+import { Panel } from "./panel";
 import { ProblemState } from "./problem-state";
 import { StatusPill } from "./status-pill";
 
@@ -82,5 +83,29 @@ describe("ProblemState", () => {
     rerender(<ProblemState problem={problem} onRetry={onRetry} />);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Panel", () => {
+  it("is a section named by its title, with meta and actions beside it", () => {
+    render(
+      <Panel title="Scaling" meta="2 of 4" actions={<button type="button">Edit</button>}>
+        body
+      </Panel>,
+    );
+    const region = screen.getByRole("region", { name: "Scaling" });
+    expect(region).toHaveTextContent("2 of 4");
+    expect(region).toHaveTextContent("body");
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+  it("has no region without a title, unless given a label", () => {
+    const { rerender } = render(<Panel>body</Panel>);
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    rerender(<Panel label="Spend">body</Panel>);
+    expect(screen.getByRole("region", { name: "Spend" })).toBeInTheDocument();
+  });
+  it("shows the footer", () => {
+    render(<Panel footer="Updated now">body</Panel>);
+    expect(screen.getByText("Updated now")).toBeInTheDocument();
   });
 });
