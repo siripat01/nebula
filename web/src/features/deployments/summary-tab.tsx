@@ -27,7 +27,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function endpointExamples({ endpoint, model }: Deployment) {
+function shellQuote(text: string): string {
+  return `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
+export function endpointExamples({ endpoint, model }: Deployment) {
+  const body = JSON.stringify({ model, messages: [{ role: "user", content: "Hello" }] });
   return [
     {
       id: "curl",
@@ -35,7 +40,7 @@ function endpointExamples({ endpoint, model }: Deployment) {
       code: `curl ${endpoint}/chat/completions \\
   -H "Authorization: Bearer $NEBULA_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"model": "${model}", "messages": [{"role": "user", "content": "Hello"}]}'`,
+  -d ${shellQuote(body)}`,
     },
     {
       id: "python",
@@ -45,7 +50,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="${endpoint}", api_key=os.environ["NEBULA_API_KEY"])
 reply = client.chat.completions.create(
-    model="${model}",
+    model=${JSON.stringify(model)},
     messages=[{"role": "user", "content": "Hello"}],
 )
 print(reply.choices[0].message.content)`,
