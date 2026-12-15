@@ -1,8 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import type { Deployment } from "@/api/gen/types.gen";
+import type { Deployment, Metric } from "@/api/gen/types.gen";
+import { metricQuery } from "@/api/queries";
 import { CloudBadge } from "@/components/cloud-badge";
 import { Panel } from "@/components/panel";
+import { StatTile } from "@/components/stat-tile";
 import { formatUsd } from "@/lib/format";
+import { useProject } from "@/lib/project";
 import { ttftStatus } from "@/lib/registries";
 
 function Facts({ title, children }: { title: string; children: ReactNode }) {
@@ -22,8 +26,67 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function SummaryTab({ deployment: d }: { deployment: Deployment }) {
+const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+function useSeries(deployment: Deployment, metric: Metric): readonly number[] | undefined {
+  const project = useProject();
+  const { data } = useQuery(metricQuery(project, deployment.name, metric));
+  return data?.points.map(([, value]) => value);
+}
+
+function RightNow({ deployment: d }: { deployment: Deployment }) {
   const ttft = ttftStatus(d);
+  const requests = useSeries(d, "requests_per_second");
+  const ttftSeries = useSeries(d, "ttft_p95_ms");
+  const tokens = useSeries(d, "tokens_per_second");
+  return (
+    <div className="md:col-span-2">
+      <Panel title="Right now">
+        <div className="grid gap-3 md:grid-cols-3">
+          <StatTile
+            label="Requests per second"
+            value={
+              <>
+                {oneDecimal.format(d.metrics.requestsPerSecond)} <small>req/s</small>
+              </>
+            }
+            series={requests}
+          />
+          <StatTile
+            label="Time to first token, p95"
+            value={
+              ttft.state === "idle" ? (
+                "No traffic"
+              ) : (
+                <>
+                  {ttft.ms} <small>ms</small>
+                </>
+              )
+            }
+            series={ttftSeries}
+            tone={ttft.state === "over" ? "warn" : "default"}
+            target={
+              ttft.state === "idle"
+                ? undefined
+                : { value: ttft.target, current: ttft.ms, label: `Target ${ttft.target} ms` }
+            }
+          />
+          <StatTile
+            label="Throughput"
+            value={
+              <>
+                {oneDecimal.format(d.metrics.tokensPerSecond)} <small>tokens/s</small>
+              </>
+            }
+            series={tokens}
+          />
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+export function SummaryTab({ deployment: d }: { deployment: Deployment }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Facts title="Model">
@@ -51,20 +114,7 @@ export function SummaryTab({ deployment: d }: { deployment: Deployment }) {
           {d.replicas.min} to {d.replicas.max}
         </Row>
       </Facts>
-      <Facts title="Right now">
-        <Row label="Requests">{d.metrics.requestsPerSecond} req/s</Row>
-        <Row label="Time to first token, p95">
-          {ttft.state === "idle" ? (
-            "No traffic"
-          ) : (
-            <span className={ttft.state === "over" ? "font-medium text-warn" : undefined}>
-              {ttft.ms} ms
-              <span className="text-muted"> against a target of {ttft.target} ms</span>
-            </span>
-          )}
-        </Row>
-        <Row label="Throughput">{d.metrics.tokensPerSecond} tokens/s</Row>
-      </Facts>
+      <RightNow deployment={d} />
     </div>
   );
 }

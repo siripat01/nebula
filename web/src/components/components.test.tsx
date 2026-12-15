@@ -10,6 +10,8 @@ import { EmptyState } from "./empty-state";
 import { Panel } from "./panel";
 import { ProblemState } from "./problem-state";
 import { Segmented } from "./segmented";
+import { Sparkline, sparklinePath } from "./sparkline";
+import { StatTile } from "./stat-tile";
 import { Status } from "./status";
 
 describe("CloudBadge", () => {
@@ -186,5 +188,50 @@ describe("Segmented", () => {
     await userEvent.keyboard("{ArrowRight>}");
     await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith("gcp"));
     await userEvent.keyboard("{/ArrowRight}");
+  });
+});
+
+describe("StatTile", () => {
+  it("shows the value and target before any series", () => {
+    const { container } = render(
+      <StatTile
+        label="Time to first token, p95"
+        value="312 ms"
+        target={{ value: 800, current: 312, label: "Target 800 ms" }}
+      />,
+    );
+    expect(screen.getByText("Time to first token, p95")).toBeInTheDocument();
+    expect(screen.getByText("312 ms")).toBeInTheDocument();
+    expect(screen.getByText("Target 800 ms")).toBeInTheDocument();
+    expect(screen.queryByText(/Over target/)).not.toBeInTheDocument();
+    expect(container.querySelector("svg")).toBeNull();
+  });
+  it("adds a sparkline, hidden from assistive tech, when the series arrives", () => {
+    const { container } = render(<StatTile label="Requests" value="14" series={[1, 3, 2]} />);
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+  it("says Over target in words when the tone is warn", () => {
+    render(
+      <StatTile
+        label="TTFT"
+        value="1200 ms"
+        tone="warn"
+        target={{ value: 800, current: 1200, label: "Target 800 ms" }}
+      />,
+    );
+    expect(screen.getByText(/Over target/)).toBeInTheDocument();
+  });
+});
+
+describe("Sparkline", () => {
+  it("draws nothing for fewer than two points", () => {
+    const { container } = render(<Sparkline values={[4]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+  it("runs left to right and puts higher values higher up", () => {
+    expect(sparklinePath([0, 10])).toBe("M0.0,32.0 L120.0,2.0");
+  });
+  it("draws a flat series as a straight line through the middle", () => {
+    expect(sparklinePath([5, 5, 5])).toBe("M0.0,17.0 L60.0,17.0 L120.0,17.0");
   });
 });
