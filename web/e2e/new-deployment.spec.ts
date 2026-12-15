@@ -78,6 +78,16 @@ test.describe("healthy", () => {
     await expect(page.getByText("Up to $2.13/h at 3 replicas", { exact: true })).toBeVisible();
   });
 
+  test("prices the maximum per replica when the preview is for more than one", async ({ page }) => {
+    await page.goto(NEW);
+    await fill(page, "cost-min-bot");
+    await minimum(page).fill("2");
+    await maximum(page).fill("4");
+    await preview(page).click();
+    await expect(placement(page)).toContainText("$1.42/h");
+    await expect(page.getByText("Up to $2.84/h at 4 replicas", { exact: true })).toBeVisible();
+  });
+
   test("Enter in a field previews instead of creating", async ({ page }) => {
     await page.goto(NEW);
     await fill(page, "enter-bot");

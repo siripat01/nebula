@@ -33,13 +33,16 @@ import { PlacementPreview } from "./placement-preview";
 interface Preview {
   placement: Placement;
   fingerprint: string;
+  minReplicas: number;
   maxReplicas: number;
 }
 
 function previewCost(preview: Preview | undefined, stale: boolean): string | undefined {
   if (!preview) return undefined;
-  const { maxReplicas, placement } = preview;
-  const cost = formatUsd(placement.chosen.usdPerHour * maxReplicas, { perHour: true });
+  const { minReplicas, maxReplicas, placement } = preview;
+  // The preview prices the replicas the deployment starts with: the minimum, but at least one.
+  const perReplica = placement.chosen.usdPerHour / Math.max(minReplicas, 1);
+  const cost = formatUsd(perReplica * maxReplicas, { perHour: true });
   const noun = maxReplicas === 1 ? "replica" : "replicas";
   return `Up to ${cost} at ${maxReplicas} ${noun}${stale ? ", out of date" : ""}`;
 }
@@ -80,7 +83,12 @@ export function NewDeploymentForm({ project }: { project: string }) {
       {
         onSuccess: (data) => {
           if (isPlacement(data)) {
-            setPreview({ placement: data, fingerprint, maxReplicas: values.maxReplicas });
+            setPreview({
+              placement: data,
+              fingerprint,
+              minReplicas: values.minReplicas,
+              maxReplicas: values.maxReplicas,
+            });
           }
         },
         onError: fail,
