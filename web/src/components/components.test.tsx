@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Rocket } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 import { phaseTone } from "@/lib/registries";
 import { Alert } from "./alert";
@@ -68,6 +69,13 @@ describe("BurnRate", () => {
 });
 
 describe("EmptyState", () => {
+  it("draws an optional icon that screen readers skip", () => {
+    const { container, rerender } = render(<EmptyState title="No deployments" />);
+    expect(container.querySelector("svg")).toBeNull();
+    rerender(<EmptyState title="No deployments" icon={Rocket} />);
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("heading", { name: "No deployments" })).toBeInTheDocument();
+  });
   it("shows the title, description and action", () => {
     render(
       <EmptyState

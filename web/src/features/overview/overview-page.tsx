@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Cpu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { clustersQuery, spendQuery, workloadsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
@@ -60,6 +61,7 @@ export function OverviewPage() {
         >
           {live.length === 0 ? (
             <EmptyState
+              icon={Cpu}
               title="Nothing is running"
               description="Deploy a model and it shows up here with its cost."
               action={newDeployment}

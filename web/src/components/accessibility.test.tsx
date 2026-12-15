@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { render } from "@testing-library/react";
 import axe from "axe-core";
+import { Rocket } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { Alert } from "./alert";
 import { BurnRate } from "./burn-rate";
@@ -50,6 +51,7 @@ function Everything() {
         </tbody>
       </table>
       <EmptyState
+        icon={Rocket}
         title="No deployments"
         description="Create one."
         action={<button type="button">New</button>}

@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { SortingState } from "@tanstack/react-table";
+import { Rocket, SearchX } from "lucide-react";
 import { deploymentsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -85,6 +86,7 @@ export function DeploymentsPage() {
   const body =
     all.length === 0 ? (
       <EmptyState
+        icon={Rocket}
         title="No deployments yet"
         description="Deploy a model to serve it from your clusters."
         action={newDeployment}
@@ -102,6 +104,7 @@ export function DeploymentsPage() {
         {shown.length === 0 ? (
           <div className="py-4">
             <EmptyState
+              icon={SearchX}
               title="No deployments match these filters"
               action={
                 <Button
