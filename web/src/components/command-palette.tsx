@@ -90,14 +90,15 @@ function useCommands(close: () => void): Command[] {
 
 interface CommandPaletteProps {
   onClose(): void;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  fallbackFocus: RefObject<HTMLElement | null>;
 }
 
-export function CommandPalette({ onClose, returnFocusTo }: CommandPaletteProps) {
+export function CommandPalette({ onClose, fallbackFocus }: CommandPaletteProps) {
   const commands = useCommands(onClose);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
+  const [openedFrom] = useState(() => document.activeElement);
 
   const shown = useMemo(() => {
     const found = commands.filter((command) => matches(command, query));
@@ -137,7 +138,13 @@ export function CommandPalette({ onClose, returnFocusTo }: CommandPaletteProps) 
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            returnFocusTo.current?.focus();
+            const opener =
+              openedFrom instanceof HTMLElement &&
+              openedFrom.isConnected &&
+              openedFrom !== document.body
+                ? openedFrom
+                : fallbackFocus.current;
+            opener?.focus();
           }}
           className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-xl border border-rule bg-surface shadow-[0_18px_48px_-18px_rgb(15_23_42/0.45)]"
         >

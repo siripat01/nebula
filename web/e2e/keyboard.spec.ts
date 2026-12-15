@@ -180,3 +180,18 @@ test("the command palette moves with the arrow keys, switches project, and Escap
   await expect(palette).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+test("Escape returns focus to the control that had it when the palette opened", async ({
+  page,
+}) => {
+  await page.goto("/deployments?project=support-assistant");
+  await expect(page.getByRole("link", { name: "support-bot" })).toBeVisible();
+  const sort = page.getByRole("button", { name: "Name" });
+  await sort.focus();
+  await page.keyboard.press("Control+K");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(palette.getByRole("combobox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(palette).toHaveCount(0);
+  await expect(sort).toBeFocused();
+});

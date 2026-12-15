@@ -41,7 +41,7 @@ export function CommandPaletteTrigger() {
       </button>
       {open && (
         <Suspense fallback={null}>
-          <CommandPalette onClose={close} returnFocusTo={trigger} />
+          <CommandPalette onClose={close} fallbackFocus={trigger} />
         </Suspense>
       )}
     </>
