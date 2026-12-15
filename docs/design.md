@@ -492,6 +492,7 @@ Each becomes a file in `docs/adr/`. All are **proposed** until the related miles
 | 014 | MCP tools at intent level with dry-run, budgets and approval | Bounded blast radius for agents |
 | 015 | OpenAPI contract first, with a mock server | UI, CLI and MCP work before the Go API exists; one source of truth |
 | 016 | Request log in Postgres for audit and idempotency | Dual write without a shared transaction; safe retries for agents |
+| 017 | Own console components, not a component registry | Registry spike: +26% JS, 11.5k lines, 9 e2e failures |
 
 ## 14. Open questions
 
