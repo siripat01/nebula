@@ -65,7 +65,7 @@ contract change.
 
 **Non-functional**
 
-- Overview initial JS stays at or under 180 KB gzip (today 162.85 KB); the
+- Overview initial JS stays at or under 180 KB gzip (162.85 KB before this item); the
   palette and code block are not in that chunk.
 - No new dependencies. Monospace text uses the system stack, not a new font.
 - WCAG 2.2 AA: contrast from our tokens (checked by axe), visible focus,
@@ -79,22 +79,24 @@ contract change.
 
 ```ts
 // panel.tsx
-interface PanelProps {
-  title?: string;            // renders <section aria-labelledby>, else <div>
-  meta?: ReactNode;          // right of the title: counts, "sorted by cost"
-  actions?: ReactNode;       // right of the title, after meta
-  footer?: ReactNode;        // below a rule
-  padding?: "default" | "flush"; // flush for tables that run edge to edge
-  children: ReactNode;
-}
+// A titled panel is a <section aria-labelledby>; an untitled one is a <div>,
+// or a <section> when given an aria-label. Invalid mixes do not compile.
+type PanelProps = Omit<ComponentProps<"div">, "title"> & { footer?: ReactNode } & (
+  | { title: string; headingLevel?: 2 | 3; meta?: ReactNode; actions?: ReactNode }
+  | { title?: undefined; "aria-label"?: string }
+);
 
 // alert.tsx
 type AlertTone = "info" | "warn" | "bad";
-interface AlertProps { tone: AlertTone; title: string; children?: ReactNode; action?: ReactNode }
+interface AlertProps {
+  tone: AlertTone; title: string; headingLevel?: 2 | 3; // 3 inside a titled panel
+  children?: ReactNode; action?: ReactNode;
+}
 
 // status.tsx  (replaces status-pill.tsx)
 interface StatusProps { phase: DisplayPhase; children?: ReactNode }
-// registries.ts: phaseTone gains `changing: boolean` (true for Pending, Scaling)
+// registries.ts: phaseTone becomes phaseDisplay and gains `changing: boolean`
+// (true for Pending, Scaling)
 
 // empty-state.tsx
 interface EmptyStateProps { title: string; description?: string; action?: ReactNode; icon?: LucideIcon }
@@ -102,10 +104,10 @@ interface EmptyStateProps { title: string; description?: string; action?: ReactN
 // stat-tile.tsx
 interface StatTileProps {
   label: string;
-  value: ReactNode;          // already formatted, tabular numbers
+  value: string;             // already formatted, tabular numbers
+  unit?: string;
   series?: readonly number[];// sparkline; omitted while loading or on error
-  target?: { value: number; current: number; label: string }; // SLO bar
-  tone?: "default" | "warn";
+  target?: { value: number; current: number; label: string }; // SLO bar, warn when over
 }
 // sparkline.tsx: an inline SVG path, aria-hidden. No chart library.
 
@@ -117,7 +119,9 @@ interface NumberFieldProps extends Omit<ComponentProps<"input">, "type" | "onCha
 }
 
 // code-block.tsx
-interface CodeBlockProps { label: string; tabs: { id: string; label: string; code: string }[] }
+interface CodeBlockProps { label: string; tabs: readonly [CodeTab, ...CodeTab[]] }
+// Code is built with quoting: the curl body is JSON.stringify'd and shell-quoted,
+// the Python model is a string literal. A failed copy announces "Copy failed".
 
 // toast.tsx: <Toaster/> in AppShell, and toast({ title, description? })
 // filters: segmented.tsx
@@ -188,8 +192,11 @@ rather than adding a contract endpoint here.
 - **Keyboard traps.** The palette and toasts take focus. Mitigation: keyboard
   e2e for open, move, select, Escape and focus return.
 - **Motion.** The pulsing ring must stop under reduced motion; a unit test
-  checks the class, and the WCAG spec runs with reduced motion on.
-- No security, cost or cloud impact: UI only, against the mock.
+  checks that the ring stays and its animation is off.
+- **Copied code.** The examples carry the model name, which is free text. It
+  is quoted for the shell and for Python, so a crafted name cannot become a
+  command in someone's terminal; a unit test uses hostile names.
+- No cost or cloud impact: UI only, against the mock.
 
 ## Verification approach
 

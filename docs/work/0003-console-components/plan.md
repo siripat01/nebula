@@ -1,6 +1,6 @@
 ---
 id: 0003
-status: accepted           # draft | accepted | rejected | built | shipped
+status: built              # draft | accepted | rejected | built | shipped
 spec: ./spec.md
 accepted_by: Siripat
 accepted_on: 2026-12-15
@@ -38,8 +38,14 @@ Changed:
 - `web/src/features/deployments/playground/playground.tsx`: Panel, Alert.
 - `web/src/features/deployments/new/new-deployment-form.tsx`: Panel,
   NumberField, toast on create.
-- `web/e2e/{deployments,deployment-detail,new-deployment,keyboard,wcag-structure}.spec.ts`:
+- `web/e2e/{deployments,deployment-detail,new-deployment,keyboard,overview,playground}.spec.ts`:
   selectors moved to the new controls, new cases for each requirement.
+  (Built: `overview` pins its clock with `page.clock`; `playground` follows the
+  notice's move to Alert. `wcag-structure` needed no change.)
+- `web/src/lib/registries.test.ts`, `web/src/features/overview/running-table.test.tsx`,
+  `web/src/features/deployments/search.ts` and its test: `phaseDisplay` and
+  `changing`, Status in the running table, and a pure `facet()` for the filters.
+- `web/src/lib/utils.ts`: one class for controls on ink.
 - `docs/work/README.md`, this plan: status.
 
 Not changed: `api/openapi.yaml`, `api/mock/`, `web/package.json` dependencies.
@@ -103,13 +109,13 @@ Not changed: `api/openapi.yaml`, `api/mock/`, `web/package.json` dependencies.
 |---|---|---|
 | R1 Panel | Vitest; e2e full suite | Titled panels are labelled sections; all existing e2e pass |
 | R2 Alert | Vitest; e2e `errors` scenario | `bad` is `role="alert"` and tinted, others `role="status"`; problem pages show title, detail, Try again |
-| R3 Status | Vitest; e2e deployments | Label shown for every phase; ring only for Pending and Scaling; no ring under reduced motion |
+| R3 Status | Vitest; e2e deployments | Label shown for every phase; ring only for Pending and Scaling; ring still (not animated) under reduced motion |
 | R4 Empty state | Vitest + axe; e2e `empty` | Icon is `aria-hidden`; title and action unchanged |
 | R5 Stat tile | Vitest; e2e deployment-detail `degraded` | Values before series; sparkline after; TTFT over target has warn tone |
 | R6 Number field | Vitest; e2e new-deployment | − at 0 disabled for minimum, + and ArrowUp step; cost line after preview, stale after change |
-| R7 Code block | e2e deployment-detail | Arrow keys switch tabs; clipboard holds the endpoint; "Copied" announced |
+| R7 Code block | e2e deployment-detail | Arrow keys switch tabs; clipboard holds the endpoint; "Copied" announced; a hostile model name stays quoted |
 | R8 Toast | e2e new-deployment | "Deployment <name> created" in a `role="status"` region; Escape closes |
-| R9 Segmented | e2e deployments | Choosing EKS shows only EKS rows and status counts for EKS; URL has `cloud=aws`; Back restores |
-| R10 Palette | e2e keyboard | ⌘K opens; typing "qwen" + Enter lands on `qwen-support-lora`; Escape returns focus to the trigger |
+| R9 Segmented | e2e deployments | Choosing EKS shows only EKS rows and status counts for EKS; URL has `cloud=aws`; filter changes replace history, so Back leaves the page as before |
+| R10 Palette | e2e keyboard | ⌘K opens; typing "qwen" + Enter lands on `support-bot` (model `qwen3-8b-support`); Escape returns focus to the control that opened it |
 | Budget | `pnpm build && pnpm size` | Overview initial JS ≤ 180 KB gzip; palette in its own chunk |
 | Look | `/verify` | Screenshots in three scenarios match the gallery picks |
