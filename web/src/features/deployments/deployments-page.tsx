@@ -10,9 +10,9 @@ import { Panel } from "@/components/panel";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { useProject } from "@/lib/project";
-import { clouds, deploymentPhase, phaseTone } from "@/lib/registries";
+import { clouds, phaseTone } from "@/lib/registries";
 import { DeploymentsTable } from "./deployments-table";
-import { CLOUDS, DEFAULT_SORT, isSortKey, PHASES } from "./search";
+import { CLOUDS, DEFAULT_SORT, type Facets, facet, isSortKey, PHASES } from "./search";
 
 const route = getRouteApi("/_project/deployments/");
 
@@ -24,24 +24,23 @@ const newDeployment = (
   </Button>
 );
 
-function Filters({ deployments }: { deployments: readonly Deployment[] }) {
+function Filters({
+  statusCounts,
+  cloudCounts,
+}: Pick<Facets<Deployment>, "statusCounts" | "cloudCounts">) {
   const { status, cloud } = route.useSearch();
   const navigate = route.useNavigate();
-  const matchesCloud = (d: Deployment) => !cloud || d.cloud === cloud;
-  const matchesStatus = (d: Deployment) => !status || deploymentPhase(d) === status;
-  const inCloud = deployments.filter(matchesCloud);
-  const withStatus = deployments.filter(matchesStatus);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <Segmented
         label="Status"
         value={status}
         options={[
-          { value: undefined, label: "All", count: inCloud.length },
+          { value: undefined, label: "All", count: statusCounts.all },
           ...PHASES.map((phase) => ({
             value: phase,
             label: phaseTone[phase].label,
-            count: inCloud.filter((d) => deploymentPhase(d) === phase).length,
+            count: statusCounts[phase],
           })),
         ]}
         onValueChange={(next) =>
@@ -52,12 +51,8 @@ function Filters({ deployments }: { deployments: readonly Deployment[] }) {
         label="Cloud"
         value={cloud}
         options={[
-          { value: undefined, label: "All", count: withStatus.length },
-          ...CLOUDS.map((c) => ({
-            value: c,
-            label: clouds[c].label,
-            count: withStatus.filter((d) => d.cloud === c).length,
-          })),
+          { value: undefined, label: "All", count: cloudCounts.all },
+          ...CLOUDS.map((c) => ({ value: c, label: clouds[c].label, count: cloudCounts[c] })),
         ]}
         onValueChange={(next) =>
           navigate({ search: (prev) => ({ ...prev, cloud: next }), replace: true })
@@ -74,9 +69,7 @@ export function DeploymentsPage() {
   const navigate = route.useNavigate();
 
   const all = data.items;
-  const shown = all.filter(
-    (d) => (!status || deploymentPhase(d) === status) && (!cloud || d.cloud === cloud),
-  );
+  const { shown, statusCounts, cloudCounts } = facet(all, { status, cloud });
   const filtered = status !== undefined || cloud !== undefined;
   const sorting: SortingState = [
     { id: sort ?? DEFAULT_SORT.key, desc: (dir ?? DEFAULT_SORT.dir) === "desc" },
@@ -93,7 +86,7 @@ export function DeploymentsPage() {
     ) : (
       <Panel>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          <Filters deployments={all} />
+          <Filters statusCounts={statusCounts} cloudCounts={cloudCounts} />
           <p role="status" className="text-[13px] text-muted">
             {filtered
               ? `${shown.length} of ${all.length} deployments`
