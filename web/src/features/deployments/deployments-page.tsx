@@ -44,7 +44,9 @@ function Filters({ deployments }: { deployments: readonly Deployment[] }) {
             count: inCloud.filter((d) => deploymentPhase(d) === phase).length,
           })),
         ]}
-        onValueChange={(next) => navigate({ search: (prev) => ({ ...prev, status: next }) })}
+        onValueChange={(next) =>
+          navigate({ search: (prev) => ({ ...prev, status: next }), replace: true })
+        }
       />
       <Segmented
         label="Cloud"
@@ -57,7 +59,9 @@ function Filters({ deployments }: { deployments: readonly Deployment[] }) {
             count: withStatus.filter((d) => d.cloud === c).length,
           })),
         ]}
-        onValueChange={(next) => navigate({ search: (prev) => ({ ...prev, cloud: next }) })}
+        onValueChange={(next) =>
+          navigate({ search: (prev) => ({ ...prev, cloud: next }), replace: true })
+        }
       />
     </div>
   );
@@ -107,6 +111,7 @@ export function DeploymentsPage() {
                   onClick={() =>
                     navigate({
                       search: (prev) => ({ ...prev, status: undefined, cloud: undefined }),
+                      replace: true,
                     })
                   }
                 >

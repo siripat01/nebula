@@ -119,16 +119,19 @@ test.describe("healthy", () => {
     await expect(filter(page, "Cloud", "GKE, 0")).toBeVisible();
   });
 
-  test("the back button restores the previous filter", async ({ page }) => {
-    await page.goto(LIST);
+  test("filter changes replace history, so Back leaves the page", async ({ page }) => {
+    await page.goto("/?project=support-assistant");
+    await page.getByRole("link", { name: /^Deployments/ }).click();
+    await expect(page).toHaveURL(/\/deployments\?/);
     await filter(page, "Cloud", /^EKS/).click();
     await expect(page).toHaveURL(/cloud=aws/);
     await expect.poll(() => rowNames(page)).toEqual(["support-bot"]);
+    await filter(page, "Status", /^Ready/).click();
+    await expect(page).toHaveURL(/status=Ready/);
 
     await page.goBack();
-    await expect(page).not.toHaveURL(/cloud=/);
-    await expect(filter(page, "Cloud", /^All/)).toBeChecked();
-    await expect.poll(() => rowNames(page)).toEqual(["nightly-summarizer", "support-bot"]);
+    await expect(page).not.toHaveURL(/\/deployments/);
+    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   });
 
   test("arrow keys move the choice within a filter", async ({ page }) => {
