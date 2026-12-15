@@ -72,49 +72,47 @@ function RightNow({ deployment: d }: { deployment: Deployment }) {
   const ttftSeries = useSeries(d, "ttft_p95_ms");
   const tokens = useSeries(d, "tokens_per_second");
   return (
-    <div className="md:col-span-2">
-      <Panel title="Right now">
-        <div className="grid gap-3 md:grid-cols-3">
-          <StatTile
-            label="Requests per second"
-            value={
+    <Panel title="Right now" className="md:col-span-2">
+      <div className="grid gap-3 md:grid-cols-3">
+        <StatTile
+          label="Requests per second"
+          value={
+            <>
+              {oneDecimal.format(d.metrics.requestsPerSecond)} <small>req/s</small>
+            </>
+          }
+          series={requests}
+        />
+        <StatTile
+          label="Time to first token, p95"
+          value={
+            ttft.state === "idle" ? (
+              "No traffic"
+            ) : (
               <>
-                {oneDecimal.format(d.metrics.requestsPerSecond)} <small>req/s</small>
+                {ttft.ms} <small>ms</small>
               </>
-            }
-            series={requests}
-          />
-          <StatTile
-            label="Time to first token, p95"
-            value={
-              ttft.state === "idle" ? (
-                "No traffic"
-              ) : (
-                <>
-                  {ttft.ms} <small>ms</small>
-                </>
-              )
-            }
-            series={ttftSeries}
-            tone={ttft.state === "over" ? "warn" : "default"}
-            target={
-              ttft.state === "idle"
-                ? undefined
-                : { value: ttft.target, current: ttft.ms, label: `Target ${ttft.target} ms` }
-            }
-          />
-          <StatTile
-            label="Throughput"
-            value={
-              <>
-                {oneDecimal.format(d.metrics.tokensPerSecond)} <small>tokens/s</small>
-              </>
-            }
-            series={tokens}
-          />
-        </div>
-      </Panel>
-    </div>
+            )
+          }
+          series={ttftSeries}
+          tone={ttft.state === "over" ? "warn" : "default"}
+          target={
+            ttft.state === "idle"
+              ? undefined
+              : { value: ttft.target, current: ttft.ms, label: `Target ${ttft.target} ms` }
+          }
+        />
+        <StatTile
+          label="Throughput"
+          value={
+            <>
+              {oneDecimal.format(d.metrics.tokensPerSecond)} <small>tokens/s</small>
+            </>
+          }
+          series={tokens}
+        />
+      </div>
+    </Panel>
   );
 }
 

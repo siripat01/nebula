@@ -62,7 +62,7 @@ export function SpendMeter({ spend }: { spend: SpendSummary }) {
   const total = rows.reduce((sum, row) => sum + row.usdPerHour, 0);
 
   return (
-    <Panel label="Spend">
+    <Panel aria-label="Spend">
       <div className="tnum grid grid-cols-[auto_1fr] items-center gap-x-7 gap-y-1.5">
         <div className="font-display text-[44px] leading-none font-semibold tracking-[-0.01em]">
           <Ticker text={formatUsd(spend.usdPerHour)} />

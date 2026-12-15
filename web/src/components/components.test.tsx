@@ -127,10 +127,10 @@ describe("Panel", () => {
     expect(region).toHaveTextContent("body");
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
-  it("has no region without a title, unless given a label", () => {
+  it("has no region without a title, unless given an aria-label", () => {
     const { rerender } = render(<Panel>body</Panel>);
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
-    rerender(<Panel label="Spend">body</Panel>);
+    rerender(<Panel aria-label="Spend">body</Panel>);
     expect(screen.getByRole("region", { name: "Spend" })).toBeInTheDocument();
   });
   it("titles at h2 unless told to sit one level lower", () => {

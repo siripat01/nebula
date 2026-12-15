@@ -1,19 +1,27 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { cn } from "@/lib/utils";
 
-interface PanelProps extends Omit<ComponentProps<"div">, "title"> {
-  title?: string;
+interface TitledPanel {
+  title: string;
   headingLevel?: 2 | 3;
-  label?: string;
   meta?: ReactNode;
   actions?: ReactNode;
-  footer?: ReactNode;
+  "aria-label"?: never;
 }
+
+interface UntitledPanel {
+  title?: undefined;
+  headingLevel?: never;
+  meta?: never;
+  actions?: never;
+}
+
+type PanelProps = Omit<ComponentProps<"div">, "title"> &
+  (TitledPanel | UntitledPanel) & { footer?: ReactNode };
 
 export function Panel({
   title,
   headingLevel = 2,
-  label,
   meta,
   actions,
   footer,
@@ -43,13 +51,8 @@ export function Panel({
       )}
     </>
   );
-  return title || label ? (
-    <section
-      {...rest}
-      aria-labelledby={title ? titleId : undefined}
-      aria-label={title ? undefined : label}
-      className={frame}
-    >
+  return title || rest["aria-label"] ? (
+    <section {...rest} aria-labelledby={title ? titleId : undefined} className={frame}>
       {body}
     </section>
   ) : (
