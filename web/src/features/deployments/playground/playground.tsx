@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { Deployment } from "@/api/gen/types.gen";
+import { Alert } from "@/components/alert";
 import { Panel } from "@/components/panel";
 import { ProblemState } from "@/components/problem-state";
 import { Button } from "@/components/ui/button";
@@ -91,12 +92,9 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
         Playground
       </h2>
       {blocked && (
-        <p
-          role="note"
-          className="rounded-lg border border-rule bg-warn-bg px-4 py-3 text-sm text-warn"
-        >
+        <Alert tone="warn" title="Playground unavailable">
           {blocked}
-        </p>
+        </Alert>
       )}
       <Panel>
         <form

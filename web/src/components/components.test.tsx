@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { phaseTone } from "@/lib/registries";
+import { Alert } from "./alert";
 import { BurnRate, burnShare } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
@@ -107,5 +108,27 @@ describe("Panel", () => {
   it("shows the footer", () => {
     render(<Panel footer="Updated now">body</Panel>);
     expect(screen.getByText("Updated now")).toBeInTheDocument();
+  });
+});
+
+describe("Alert", () => {
+  it("announces bad at once and the other tones politely", () => {
+    const { rerender } = render(<Alert tone="bad" title="Not connected" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Not connected");
+    for (const tone of ["warn", "info"] as const) {
+      rerender(<Alert tone={tone} title="Heads up" />);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("Heads up");
+    }
+  });
+  it("shows the detail and the action under a heading", () => {
+    render(
+      <Alert tone="warn" title="Budget used" action={<button type="button">Set a cap</button>}>
+        86% with 16 days left.
+      </Alert>,
+    );
+    expect(screen.getByRole("heading", { name: "Budget used" })).toBeInTheDocument();
+    expect(screen.getByText("86% with 16 days left.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set a cap" })).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { render } from "@testing-library/react";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
+import { Alert } from "./alert";
 import { BurnRate } from "./burn-rate";
 import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
@@ -57,6 +58,10 @@ function Everything() {
         problem={{ title: "Service unavailable", detail: "Try again." }}
         onRetry={() => {}}
       />
+      <Alert tone="warn" title="Budget used" action={<button type="button">Set a cap</button>}>
+        86% with 16 days left.
+      </Alert>
+      <Alert tone="info" title="Dry run" />
       <Skeleton className="h-4 w-40" aria-hidden />
     </main>
   );
