@@ -133,6 +133,16 @@ describe("Panel", () => {
     rerender(<Panel label="Spend">body</Panel>);
     expect(screen.getByRole("region", { name: "Spend" })).toBeInTheDocument();
   });
+  it("titles at h2 unless told to sit one level lower", () => {
+    const { rerender } = render(<Panel title="Reply">body</Panel>);
+    expect(screen.getByRole("heading", { level: 2, name: "Reply" })).toBeInTheDocument();
+    rerender(
+      <Panel title="Reply" headingLevel={3}>
+        body
+      </Panel>,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: "Reply" })).toBeInTheDocument();
+  });
   it("shows the footer", () => {
     render(<Panel footer="Updated now">body</Panel>);
     expect(screen.getByText("Updated now")).toBeInTheDocument();
@@ -148,6 +158,12 @@ describe("Alert", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent("Heads up");
     }
+  });
+  it("titles at h2 unless told to sit one level lower", () => {
+    const { rerender } = render(<Alert tone="info" title="Heads up" />);
+    expect(screen.getByRole("heading", { level: 2, name: "Heads up" })).toBeInTheDocument();
+    rerender(<Alert tone="info" title="Heads up" headingLevel={3} />);
+    expect(screen.getByRole("heading", { level: 3, name: "Heads up" })).toBeInTheDocument();
   });
   it("shows the detail and the action under a heading", () => {
     render(

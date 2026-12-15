@@ -240,7 +240,7 @@ export function NewDeploymentForm({ project }: { project: string }) {
 
       <Panel title="Placement">
         <div aria-live="polite" className="flex flex-col gap-4">
-          {problem && <ProblemState problem={problem} />}
+          {problem && <ProblemState problem={problem} headingLevel={3} />}
           {preview ? (
             <>
               <PlacementPreview placement={preview.placement} stale={stale} />

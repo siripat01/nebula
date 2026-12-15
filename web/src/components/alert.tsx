@@ -17,12 +17,14 @@ const tones: Record<AlertTone, { icon: LucideIcon; frame: string; role: "alert" 
 interface AlertProps {
   tone: AlertTone;
   title: string;
+  headingLevel?: 2 | 3;
   children?: ReactNode;
   action?: ReactNode;
 }
 
-export function Alert({ tone, title, children, action }: AlertProps) {
+export function Alert({ tone, title, headingLevel = 2, children, action }: AlertProps) {
   const { icon: Icon, frame, role } = tones[tone];
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div
       role={role}
@@ -32,7 +34,7 @@ export function Alert({ tone, title, children, action }: AlertProps) {
       )}
     >
       <Icon className="mt-0.5 size-4" aria-hidden />
-      <h2 className="font-semibold">{title}</h2>
+      <Heading className="font-semibold">{title}</Heading>
       {children && (
         <div className={cn("col-start-2 text-sm", tone === "bad" ? "text-ink" : "text-muted")}>
           {children}

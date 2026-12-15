@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 interface PanelProps extends Omit<ComponentProps<"div">, "title"> {
   title?: string;
+  headingLevel?: 2 | 3;
   label?: string;
   meta?: ReactNode;
   actions?: ReactNode;
@@ -11,6 +12,7 @@ interface PanelProps extends Omit<ComponentProps<"div">, "title"> {
 
 export function Panel({
   title,
+  headingLevel = 2,
   label,
   meta,
   actions,
@@ -20,14 +22,15 @@ export function Panel({
   ...rest
 }: PanelProps) {
   const titleId = useId();
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const frame = cn("min-w-0 rounded-xl border border-rule bg-surface", className);
   const body = (
     <>
       {title && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule px-5 py-3">
-          <h2 id={titleId} className="font-display text-[15px] font-semibold">
+          <Heading id={titleId} className="font-display text-[15px] font-semibold">
             {title}
-          </h2>
+          </Heading>
           {meta && <div className="text-[13px] text-muted">{meta}</div>}
           {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
         </div>

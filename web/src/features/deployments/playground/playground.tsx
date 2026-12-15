@@ -92,7 +92,7 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
         Playground
       </h2>
       {blocked && (
-        <Alert tone="warn" title="Playground unavailable">
+        <Alert tone="warn" title="Playground unavailable" headingLevel={3}>
           {blocked}
         </Alert>
       )}
@@ -145,6 +145,7 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
 
       <Panel
         title="Reply"
+        headingLevel={3}
         aria-busy={streaming}
         actions={
           <p role="status" className="text-[13px] font-normal text-muted">
@@ -187,7 +188,11 @@ export function Playground({ deployment, project }: { deployment: Deployment; pr
         )}
         {state.kind === "error" && (
           <div className="mt-4">
-            <ProblemState problem={state.problem} onRetry={() => void send(state.sent)} />
+            <ProblemState
+              problem={state.problem}
+              headingLevel={3}
+              onRetry={() => void send(state.sent)}
+            />
           </div>
         )}
       </Panel>

@@ -5,13 +5,15 @@ import { Button } from "@/components/ui/button";
 interface ProblemStateProps {
   problem: Pick<Problem, "title" | "detail">;
   onRetry?: () => void;
+  headingLevel?: 2 | 3;
 }
 
-export function ProblemState({ problem, onRetry }: ProblemStateProps) {
+export function ProblemState({ problem, onRetry, headingLevel }: ProblemStateProps) {
   return (
     <Alert
       tone="bad"
       title={problem.title}
+      headingLevel={headingLevel}
       action={
         onRetry && (
           <Button variant="outline" size="sm" onClick={onRetry}>
