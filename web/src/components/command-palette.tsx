@@ -8,15 +8,24 @@ import { useSelectedProject } from "@/lib/project";
 import { cn } from "@/lib/utils";
 
 type Group = "Pages" | "Deployments" | "Projects";
-const GROUPS: readonly Group[] = ["Pages", "Deployments", "Projects"];
 
 interface Command {
   id: string;
-  group: Group;
   label: string;
   hint?: string;
   run(): void;
 }
+
+interface Section {
+  group: Group;
+  commands: Command[];
+}
+
+const PAGES = [
+  { to: "/", label: "Overview" },
+  { to: "/deployments", label: "Deployments" },
+  { to: "/deployments/new", label: "New deployment" },
+] as const;
 
 const matches = (command: Command, query: string) => {
   const haystack = `${command.label} ${command.hint ?? ""}`.toLowerCase();
@@ -27,7 +36,7 @@ const matches = (command: Command, query: string) => {
     .every((word) => haystack.includes(word));
 };
 
-function useCommands(close: () => void): Command[] {
+function useSections(close: () => void): Section[] {
   const navigate = useNavigate();
   const project = useSelectedProject();
   const projects = useQuery(projectsQuery());
@@ -38,54 +47,48 @@ function useCommands(close: () => void): Command[] {
       close();
       void run();
     };
-    const pages: Command[] = [
+    return [
       {
-        id: "page-overview",
         group: "Pages",
-        label: "Overview",
-        run: go(() => navigate({ to: "/", search: (prev) => ({ project: prev.project }) })),
+        commands: PAGES.map(({ to, label }) => ({
+          id: `page-${to}`,
+          label,
+          run: go(() => navigate({ to, search: (prev) => ({ project: prev.project }) })),
+        })),
       },
       {
-        id: "page-deployments",
-        group: "Pages",
-        label: "Deployments",
-        run: go(() =>
-          navigate({ to: "/deployments", search: (prev) => ({ project: prev.project }) }),
-        ),
+        group: "Deployments",
+        commands: project
+          ? (deployments.data?.items ?? []).map((d) => ({
+              id: `deployment-${d.name}`,
+              label: d.name,
+              hint: d.model,
+              run: go(() =>
+                navigate({
+                  to: "/deployments/$name",
+                  params: { name: d.name },
+                  search: { project, tab: "summary" },
+                }),
+              ),
+            }))
+          : [],
       },
       {
-        id: "page-new-deployment",
-        group: "Pages",
-        label: "New deployment",
-        run: go(() =>
-          navigate({ to: "/deployments/new", search: (prev) => ({ project: prev.project }) }),
-        ),
+        group: "Projects",
+        commands: (projects.data?.items ?? []).map((p) => ({
+          id: `project-${p.name}`,
+          label: `Switch to ${p.name}`,
+          hint: p.name === project ? "Current" : undefined,
+          run: go(() => navigate({ to: ".", search: (prev) => ({ ...prev, project: p.name }) })),
+        })),
       },
     ];
-    const jumps: Command[] = project
-      ? (deployments.data?.items ?? []).map((d) => ({
-          id: `deployment-${d.name}`,
-          group: "Deployments",
-          label: d.name,
-          hint: d.model,
-          run: go(() =>
-            navigate({
-              to: "/deployments/$name",
-              params: { name: d.name },
-              search: { project, tab: "summary" },
-            }),
-          ),
-        }))
-      : [];
-    const switches: Command[] = (projects.data?.items ?? []).map((p) => ({
-      id: `project-${p.name}`,
-      group: "Projects",
-      label: `Switch to ${p.name}`,
-      hint: p.name === project ? "Current" : undefined,
-      run: go(() => navigate({ to: ".", search: (prev) => ({ ...prev, project: p.name }) })),
-    }));
-    return [...pages, ...jumps, ...switches];
   }, [close, navigate, project, deployments.data, projects.data]);
+}
+
+interface Row {
+  command: Command;
+  index: number;
 }
 
 interface CommandPaletteProps {
@@ -94,26 +97,34 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ onClose, fallbackFocus }: CommandPaletteProps) {
-  const commands = useCommands(onClose);
+  const sections = useSections(onClose);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
   const [openedFrom] = useState(() => document.activeElement);
 
-  const shown = useMemo(() => {
-    const found = commands.filter((command) => matches(command, query));
-    return GROUPS.flatMap((group) => found.filter((command) => command.group === group));
-  }, [commands, query]);
-  const current = Math.min(active, shown.length - 1);
-  const optionId = (index: number) => `${listId}-${index}`;
+  const { groups, count } = useMemo(() => {
+    let index = 0;
+    const found = sections
+      .map(({ group, commands }) => ({
+        group,
+        rows: commands
+          .filter((command) => matches(command, query))
+          .map((command): Row => ({ command, index: index++ })),
+      }))
+      .filter(({ rows }) => rows.length > 0);
+    return { groups: found, count: index };
+  }, [sections, query]);
+  const current = Math.min(active, count - 1);
 
   useEffect(() => {
-    if (current >= 0)
-      document.getElementById(optionId(current))?.scrollIntoView?.({ block: "nearest" });
-  });
+    if (current < 0) return;
+    const option = document.getElementById(`${listId}-${current}`);
+    if (option) option.scrollIntoView({ block: "nearest" });
+  }, [current, listId]);
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    const last = shown.length - 1;
+    const last = count - 1;
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
@@ -125,7 +136,7 @@ export function CommandPalette({ onClose, fallbackFocus }: CommandPaletteProps) 
         break;
       case "Enter":
         event.preventDefault();
-        shown[current]?.run();
+        groups.flatMap(({ rows }) => rows)[current]?.command.run();
         break;
     }
   }
@@ -156,7 +167,7 @@ export function CommandPalette({ onClose, fallbackFocus }: CommandPaletteProps) 
               aria-label="Search pages, deployments and projects"
               aria-expanded
               aria-controls={listId}
-              aria-activedescendant={current >= 0 ? optionId(current) : undefined}
+              aria-activedescendant={current >= 0 ? `${listId}-${current}` : undefined}
               aria-autocomplete="list"
               autoComplete="off"
               spellCheck={false}
@@ -179,43 +190,37 @@ export function CommandPalette({ onClose, fallbackFocus }: CommandPaletteProps) 
             aria-label="Results"
             className="max-h-[50vh] overflow-auto p-1.5"
           >
-            {GROUPS.map((group) => {
-              const rows = shown
-                .map((command, index) => ({ command, index }))
-                .filter(({ command }) => command.group === group);
-              if (rows.length === 0) return null;
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: a fieldset cannot group the options of a listbox
-                <div key={group} role="group" aria-label={group}>
-                  <div aria-hidden className="px-2 pt-1.5 pb-1 text-xs text-muted">
-                    {group}
-                  </div>
-                  {rows.map(({ command, index }) => (
-                    // biome-ignore lint/a11y/useKeyWithClickEvents: the combobox input handles the keys
-                    // biome-ignore lint/a11y/useFocusableInteractive: focus stays in the input, which names the active option
-                    <div
-                      key={command.id}
-                      id={optionId(index)}
-                      role="option"
-                      aria-selected={index === current}
-                      onClick={command.run}
-                      onMouseMove={() => setActive(index)}
-                      className={cn(
-                        "flex cursor-pointer items-center gap-2.5 rounded-[7px] px-2 py-1.5 text-sm",
-                        index === current && "bg-canvas",
-                      )}
-                    >
-                      {command.label}
-                      {command.hint && (
-                        <span className="ml-auto text-[13px] text-muted">{command.hint}</span>
-                      )}
-                    </div>
-                  ))}
+            {groups.map(({ group, rows }) => (
+              // biome-ignore lint/a11y/useSemanticElements: a fieldset cannot group the options of a listbox
+              <div key={group} role="group" aria-label={group}>
+                <div aria-hidden className="px-2 pt-1.5 pb-1 text-xs text-muted">
+                  {group}
                 </div>
-              );
-            })}
+                {rows.map(({ command, index }) => (
+                  // biome-ignore lint/a11y/useKeyWithClickEvents: the combobox input handles the keys
+                  // biome-ignore lint/a11y/useFocusableInteractive: focus stays in the input, which names the active option
+                  <div
+                    key={command.id}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === current}
+                    onClick={command.run}
+                    onMouseMove={() => setActive(index)}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2.5 rounded-[7px] px-2 py-1.5 text-sm",
+                      index === current && "bg-canvas",
+                    )}
+                  >
+                    {command.label}
+                    {command.hint && (
+                      <span className="ml-auto text-[13px] text-muted">{command.hint}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
-          {shown.length === 0 && (
+          {count === 0 && (
             <p role="status" className="px-3.5 pb-4 text-sm text-muted">
               No match for "{query}".
             </p>

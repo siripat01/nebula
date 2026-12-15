@@ -18,3 +18,6 @@ window.matchMedia ??= (query: string): MediaQueryList => ({
   removeListener: () => {},
   dispatchEvent: () => false,
 });
+
+// jsdom does not implement scrolling.
+Element.prototype.scrollIntoView ??= () => {};
