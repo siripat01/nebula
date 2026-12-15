@@ -123,7 +123,8 @@ test.describe("empty", () => {
 });
 
 test.describe("degraded", () => {
-  test.use(scenario("degraded"));
+  // Its own store, so "last seen 15 min ago" is read soon after the store is seeded, not after the rest of the suite.
+  test.use(scenario("degraded", "overview"));
 
   test("shows the disconnected spoke and failed workloads distinctly", async ({ page }) => {
     await page.goto(OVERVIEW);

@@ -2,12 +2,13 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { SortingState } from "@tanstack/react-table";
 import { Rocket, SearchX } from "lucide-react";
+import type { Deployment } from "@/api/gen/types.gen";
 import { deploymentsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Panel } from "@/components/panel";
+import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useProject } from "@/lib/project";
 import { clouds, deploymentPhase, phaseTone } from "@/lib/registries";
 import { DeploymentsTable } from "./deployments-table";
@@ -23,47 +24,41 @@ const newDeployment = (
   </Button>
 );
 
-function Filters() {
+function Filters({ deployments }: { deployments: readonly Deployment[] }) {
   const { status, cloud } = route.useSearch();
   const navigate = route.useNavigate();
+  const matchesCloud = (d: Deployment) => !cloud || d.cloud === cloud;
+  const matchesStatus = (d: Deployment) => !status || deploymentPhase(d) === status;
+  const inCloud = deployments.filter(matchesCloud);
+  const withStatus = deployments.filter(matchesStatus);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <label htmlFor="filter-status">Status</label>
-        <NativeSelect
-          id="filter-status"
-          value={status ?? ""}
-          onChange={(e) => {
-            const next = PHASES.find((p) => p === e.target.value);
-            navigate({ search: (prev) => ({ ...prev, status: next }), replace: true });
-          }}
-        >
-          <option value="">All statuses</option>
-          {PHASES.map((phase) => (
-            <option key={phase} value={phase}>
-              {phaseTone[phase].label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <label htmlFor="filter-cloud">Cloud</label>
-        <NativeSelect
-          id="filter-cloud"
-          value={cloud ?? ""}
-          onChange={(e) => {
-            const next = CLOUDS.find((c) => c === e.target.value);
-            navigate({ search: (prev) => ({ ...prev, cloud: next }), replace: true });
-          }}
-        >
-          <option value="">All clouds</option>
-          {CLOUDS.map((c) => (
-            <option key={c} value={c}>
-              {clouds[c].label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      <Segmented
+        label="Status"
+        value={status}
+        options={[
+          { value: undefined, label: "All", count: inCloud.length },
+          ...PHASES.map((phase) => ({
+            value: phase,
+            label: phaseTone[phase].label,
+            count: inCloud.filter((d) => deploymentPhase(d) === phase).length,
+          })),
+        ]}
+        onValueChange={(next) => navigate({ search: (prev) => ({ ...prev, status: next }) })}
+      />
+      <Segmented
+        label="Cloud"
+        value={cloud}
+        options={[
+          { value: undefined, label: "All", count: withStatus.length },
+          ...CLOUDS.map((c) => ({
+            value: c,
+            label: clouds[c].label,
+            count: withStatus.filter((d) => d.cloud === c).length,
+          })),
+        ]}
+        onValueChange={(next) => navigate({ search: (prev) => ({ ...prev, cloud: next }) })}
+      />
     </div>
   );
 }
@@ -94,7 +89,7 @@ export function DeploymentsPage() {
     ) : (
       <Panel>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          <Filters />
+          <Filters deployments={all} />
           <p role="status" className="text-[13px] text-muted">
             {filtered
               ? `${shown.length} of ${all.length} deployments`
@@ -112,7 +107,6 @@ export function DeploymentsPage() {
                   onClick={() =>
                     navigate({
                       search: (prev) => ({ ...prev, status: undefined, cloud: undefined }),
-                      replace: true,
                     })
                   }
                 >

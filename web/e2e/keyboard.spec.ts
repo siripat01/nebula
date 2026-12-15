@@ -61,8 +61,8 @@ test("keyboard only: Deployments, a detail page, its tabs, the Playground, then 
   await expectTabOrder(page, [
     ["combobox", "Project"],
     ["link", "New deployment"],
-    ["combobox", "Status"],
-    ["combobox", "Cloud"],
+    ["radio", /^All, 2$/],
+    ["radio", /^All, 2$/],
   ]);
   await tabTo(page, page.getByRole("button", { name: "Name" }));
   await page.keyboard.press("Enter");

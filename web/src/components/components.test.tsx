@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Rocket } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import { CloudBadge } from "./cloud-badge";
 import { EmptyState } from "./empty-state";
 import { Panel } from "./panel";
 import { ProblemState } from "./problem-state";
+import { Segmented } from "./segmented";
 import { Status } from "./status";
 
 describe("CloudBadge", () => {
@@ -150,5 +151,40 @@ describe("Alert", () => {
     expect(screen.getByRole("heading", { name: "Budget used" })).toBeInTheDocument();
     expect(screen.getByText("86% with 16 days left.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Set a cap" })).toBeInTheDocument();
+  });
+});
+
+describe("Segmented", () => {
+  const options = [
+    { value: undefined, label: "All", count: 3 },
+    { value: "aws", label: "EKS", count: 1 },
+    { value: "gcp", label: "GKE", count: 2 },
+  ] as const;
+  it("is a radio group named by its label, with counts in each name", () => {
+    render(<Segmented label="Cloud" value="aws" options={options} onValueChange={() => {}} />);
+    const group = screen.getByRole("radiogroup", { name: "Cloud" });
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((r) => r.getAttribute("aria-label")),
+    ).toEqual(["All, 3", "EKS, 1", "GKE, 2"]);
+    expect(screen.getByRole("radio", { name: "EKS, 1" })).toBeChecked();
+  });
+  it("reports the chosen value, and undefined for All, by click and by arrow key", async () => {
+    const onValueChange = vi.fn();
+    render(<Segmented label="Cloud" value="aws" options={options} onValueChange={onValueChange} />);
+    await userEvent.click(screen.getByRole("radio", { name: "GKE, 2" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("gcp");
+    await userEvent.click(screen.getByRole("radio", { name: "All, 3" }));
+    expect(onValueChange).toHaveBeenLastCalledWith(undefined);
+  });
+  it("enters the group on the checked choice and moves with the arrow keys", async () => {
+    const onValueChange = vi.fn();
+    render(<Segmented label="Cloud" value="aws" options={options} onValueChange={onValueChange} />);
+    await userEvent.tab();
+    expect(screen.getByRole("radio", { name: "EKS, 1" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight>}");
+    await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith("gcp"));
+    await userEvent.keyboard("{/ArrowRight}");
   });
 });
