@@ -1,6 +1,7 @@
 VERSION := $(shell git describe --tags --always --dirty)
 LDFLAGS := -X main.version=$(VERSION)
 KIND_CLUSTER := nebula
+KUBECTL := kubectl --context kind-$(KIND_CLUSTER)
 
 .PHONY: build test lint tidy gen auto-lint kind-up kind-down
 
@@ -28,6 +29,9 @@ gen:
 
 kind-up:
 	@kind get clusters | grep -qx $(KIND_CLUSTER) || kind create cluster --config ./deploy/kind/cluster.yaml --name $(KIND_CLUSTER) 
+	@$(KUBECTL)  apply -k config/crd
+	@$(KUBECTL) wait --for=condition=Established crd/modeldeployments.nebula.dev crd/clusters.nebula.dev --timeout=60s
+	@$(KUBECTL) apply -k deploy/kind
 
 kind-down:
 	@kind delete cluster --name $(KIND_CLUSTER)

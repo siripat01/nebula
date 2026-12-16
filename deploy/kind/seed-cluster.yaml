@@ -1,0 +1,9 @@
+kind: Cluster
+apiVersion: nebula.dev/v1alpha1
+metadata:
+  name: kind-local
+spec:
+  cloud: local
+  region: kind
+  role: spoke
+  gpuType: none
