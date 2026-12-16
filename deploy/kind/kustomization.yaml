@@ -7,3 +7,4 @@ resources:
   - rbac-bindings.yaml
   - ../../config/crd
   - ../../config/rbac
+  - api.yaml

@@ -28,13 +28,12 @@ gen:
 	@go tool controller-gen object crd paths=./pkg/... output:crd:dir=config/crd/bases
 	@go tool controller-gen rbac:roleName=nebula-api,fileName=api_role.yaml paths=./internal/api/... output:rbac:dir=config/rbac
 	@go tool controller-gen rbac:roleName=nebula-controller,fileName=controller_role.yaml paths=./internal/controller/... output:rbac:dir=config/rbac
-	@go tool controller-gen rbac:roleName=nebula-controller-leader-election,fileName=controller_leader_election_role.yaml paths=./internal/controller/... output:rbac:dir=config/rbac
 
 kind-up:
 	@kind get clusters | grep -qx $(KIND_CLUSTER) || kind create cluster --config ./deploy/kind/cluster.yaml --name $(KIND_CLUSTER) 
-	@$(KUBECTL)  apply -k config/crd
+	@$(KUBECTL) apply -k config/crd
 	@$(KUBECTL) wait --for=condition=Established crd/modeldeployments.nebula.dev crd/clusters.nebula.dev --timeout=60s
-	@$(KUBECTL) apply -k deploy/kind
+	@kubectl kustomize deploy/kind | KO_DOCKER_REPO=kind.local KIND_CLUSTER_NAME=$(KIND_CLUSTER) go tool ko resolve --platform linux/$(shell go env GOARCH) -f - | $(KUBECTL) apply -f -
 
 kind-down:
 	@kind delete cluster --name $(KIND_CLUSTER)
