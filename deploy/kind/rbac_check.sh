@@ -26,7 +26,9 @@ done
 # check <yes|no> <account> <namespace or -> <verb> <resource>
 check() {
   local want="$1" who="$2" ns="$3" verb="$4" resource="$5"
-  local args=(--context "$CONTEXT" auth can-i "$verb" "$resource" --as "$who")
+  # can-i reads "res/x" as a resource named x, so a subresource needs its own flag.
+  local args=(--context "$CONTEXT" auth can-i "$verb" "${resource%%/*}" --as "$who")
+  if [[ "$resource" == */* ]]; then args+=(--subresource "${resource#*/}"); fi
   if [[ "$ns" == "-" ]]; then args+=(--all-namespaces); else args+=(-n "$ns"); fi
 
   local got

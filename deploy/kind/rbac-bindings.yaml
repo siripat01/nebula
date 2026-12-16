@@ -1,0 +1,52 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: nebula-api
+subjects:
+- kind: ServiceAccount
+  name: nebula-api
+  namespace: nebula-system
+roleRef:
+  kind: ClusterRole
+  name: nebula-api
+  apiGroup: rbac.authorization.k8s.io
+
+--- 
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: nebula-controller
+subjects:
+- kind: ServiceAccount
+  name: nebula-controller
+  namespace: nebula-system
+roleRef:
+  kind: ClusterRole
+  name: nebula-controller
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nebula-controller-leader-election   # says who it's for and why
+  namespace: nebula-system                  # a Role only works in this namespace
+rules:
+  - apiGroups: ["coordination.k8s.io"]      # where Leases live (not nebula.dev)
+    resources: ["leases"]                   # not pods
+    verbs: ["get", "create", "update"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nebula-controller-leader-election
+  namespace: nebula-system                 # must be the same namespace as the Role
+subjects:                                  # WHO
+  - kind: ServiceAccount
+    name: nebula-controller
+    namespace: nebula-system
+roleRef:                                   # GETS WHAT
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role                               # Role, not ClusterRole
+  name: nebula-controller-leader-election  # must match the Role's name exactly

@@ -3,4 +3,7 @@ kind: Kustomization
 resources:
   - namespaces.yaml
   - seed-cluster.yaml
+  - serviceaccounts.yaml
+  - rbac-bindings.yaml
   - ../../config/crd
+  - ../../config/rbac
