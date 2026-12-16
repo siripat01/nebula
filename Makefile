@@ -1,7 +1,8 @@
 VERSION := $(shell git describe --tags --always --dirty)
 LDFLAGS := -X main.version=$(VERSION)
+KIND_CLUSTER := nebula
 
-.PHONY: build test lint tidy gen auto-lint
+.PHONY: build test lint tidy gen auto-lint kind-up kind-down
 
 build:
 	@go build -ldflags "$(LDFLAGS)" -o bin/ ./cmd/...
@@ -24,3 +25,9 @@ tidy:
 gen:
 	@go generate ./...
 	@go tool controller-gen object crd paths=./pkg/... output:crd:dir=config/crd/bases
+
+kind-up:
+	@kind get clusters | grep -qx $(KIND_CLUSTER) || kind create cluster --config ./deploy/kind/cluster.yaml --name $(KIND_CLUSTER) 
+
+kind-down:
+	@kind delete cluster --name $(KIND_CLUSTER)
