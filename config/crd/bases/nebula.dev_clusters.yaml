@@ -1,0 +1,116 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: clusters.nebula.dev
+spec:
+  group: nebula.dev
+  names:
+    kind: Cluster
+    listKind: ClusterList
+    plural: clusters
+    singular: cluster
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: Cluster is the Schema for the clusters API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: ClusterSpec defines the desired state of a cluster.
+            properties:
+              cloud:
+                enum:
+                - gcp
+                - aws
+                - local
+                minLength: 1
+                type: string
+              gpuType:
+                minLength: 1
+                type: string
+              pools:
+                items:
+                  type: string
+                type: array
+              region:
+                minLength: 1
+                type: string
+              role:
+                enum:
+                - hub
+                - spoke
+                type: string
+            required:
+            - cloud
+            - gpuType
+            - region
+            - role
+            type: object
+          status:
+            description: ClusterStatus is what the cluster reconciler observed. Only
+              the controller writes it.
+            properties:
+              gpus:
+                description: GPUCount is how many GPUs a cluster has and how many
+                  are in use.
+                properties:
+                  busy:
+                    format: int32
+                    minimum: 0
+                    type: integer
+                  total:
+                    format: int32
+                    minimum: 0
+                    type: integer
+                required:
+                - busy
+                - total
+                type: object
+              lastSeen:
+                description: LastSeen is the last heartbeat. The hub marks a spoke
+                  unreachable when it is old.
+                format: date-time
+                type: string
+              queue:
+                description: Queue is the work waiting for a GPU on a cluster.
+                properties:
+                  reason:
+                    description: Reason says why work is waiting, for example "no
+                      spot capacity".
+                    type: string
+                  waiting:
+                    format: int32
+                    minimum: 0
+                    type: integer
+                required:
+                - waiting
+                type: object
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

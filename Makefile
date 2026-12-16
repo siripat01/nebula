@@ -7,7 +7,7 @@ build:
 	@go build -ldflags "$(LDFLAGS)" -o bin/ ./cmd/...
 
 test:
-	@go test -v ./... -coverprofile=coverage.out
+	@KUBEBUILDER_ASSETS=$$(go tool setup-envtest use -p path) go test -count=1 ./...
 
 lint:
 	@go vet ./...
@@ -23,3 +23,4 @@ tidy:
 
 gen:
 	@go generate ./...
+	@go tool controller-gen object crd paths=./pkg/... output:crd:dir=config/crd/bases
