@@ -34,6 +34,6 @@ kind-up:
 	@$(KUBECTL) apply -k config/crd
 	@$(KUBECTL) wait --for=condition=Established crd/modeldeployments.nebula.dev crd/clusters.nebula.dev --timeout=60s
 	@kubectl kustomize deploy/kind | KO_DOCKER_REPO=kind.local KIND_CLUSTER_NAME=$(KIND_CLUSTER) go tool ko resolve --platform linux/$(shell go env GOARCH) -f - | $(KUBECTL) apply -f -
-
+	@$(KUBECTL) -n nebula-system get secret nebula-postgres >/dev/null 2>&1 || $(KUBECTL) -n nebula-system create secret generic nebula-postgres --from-literal=password="$$(openssl rand -hex 24)"
 kind-down:
 	@kind delete cluster --name $(KIND_CLUSTER)

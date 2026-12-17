@@ -1,0 +1,90 @@
+# Headless service (required)
+apiVersion: v1
+kind: Service
+metadata:
+  name: nebula-postgres
+  namespace: nebula-system
+spec:
+  clusterIP: None
+  selector:
+    app: nebula-postgres
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nebula-postgres
+  namespace: nebula-system
+spec:
+  serviceName: nebula-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nebula-postgres
+  template:
+    metadata:
+      labels:
+        app: nebula-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17.12
+          ports: [{containerPort: 5432}]
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "50m"
+            limits:
+              memory: "512Mi"
+          env:
+            - name: POSTGRES_USER
+              value: nebula
+            - name: POSTGRES_DB
+              value: nebula
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nebula-postgres
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: run
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "nebula", "-d", "nebula", "-h", "127.0.0.1"]
+            initialDelaySeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi 
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+        
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi   
