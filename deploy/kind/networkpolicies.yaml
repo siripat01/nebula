@@ -1,0 +1,68 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: model-server-ingress
+  namespace: support-assistant
+spec:
+  podSelector:
+    matchLabels:
+      nebula.dev/role: model-server
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: nebula-system
+      podSelector:
+        matchLabels:
+          app: nebula-api
+    ports:
+    - protocol: TCP
+      port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: model-server-ingress
+  namespace: research-sandbox
+spec:
+  podSelector:
+    matchLabels:
+      nebula.dev/role: model-server
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: nebula-system
+      podSelector:
+        matchLabels:
+          app: nebula-api
+    ports:
+    - protocol: TCP
+      port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-ingress
+  namespace: nebula-system
+spec:
+  podSelector:
+    matchLabels:
+      app: nebula-postgres
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: nebula-system
+      podSelector:
+        matchLabels:
+          app: nebula-api
+    ports:
+    - protocol: TCP
+      port: 5432

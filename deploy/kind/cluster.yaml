@@ -8,3 +8,5 @@ nodes:
         hostPort: 19080         # what you curl on your laptop
         listenAddress: "127.0.0.1"  # only this machine, not the network
         protocol: TCP
+networking:
+  disableDefaultCNI: true

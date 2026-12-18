@@ -9,3 +9,4 @@ resources:
   - ../../config/rbac
   - api.yaml
   - postgres.yaml
+  - networkpolicies.yaml

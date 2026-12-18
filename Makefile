@@ -31,6 +31,15 @@ gen:
 
 kind-up:
 	@kind get clusters | grep -qx $(KIND_CLUSTER) || kind create cluster --config ./deploy/kind/cluster.yaml --name $(KIND_CLUSTER) 
+	
+	@helm upgrade --install cilium oci://quay.io/cilium/charts/cilium --version 1.20.5 \
+	--kube-context kind-$(KIND_CLUSTER) \
+   	--namespace kube-system \
+   	--set image.pullPolicy=IfNotPresent \
+   	--set ipam.mode=kubernetes \
+	--set operator.replicas=1 \
+	--wait
+
 	@$(KUBECTL) apply -k config/crd
 	@$(KUBECTL) wait --for=condition=Established crd/modeldeployments.nebula.dev crd/clusters.nebula.dev --timeout=60s
 	@kubectl kustomize deploy/kind | KO_DOCKER_REPO=kind.local KIND_CLUSTER_NAME=$(KIND_CLUSTER) go tool ko resolve --platform linux/$(shell go env GOARCH) -f - | $(KUBECTL) apply -f -
