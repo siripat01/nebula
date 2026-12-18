@@ -228,14 +228,34 @@ so the test doesn't depend on the Go types it's testing.
 
 ---
 
-## Lesson 4: kind, images and least privilege (steps 1–3 of 7)
+## Lesson 4: kind, images and least privilege (all 7 steps)
 
-**Built so far:** `deploy/kind/` (`cluster.yaml`, `namespaces.yaml`,
-`seed-cluster.yaml`, `serviceaccounts.yaml`, `rbac-bindings.yaml`,
-`kustomization.yaml`, `rbac_check.sh`), `config/crd/kustomization.yaml`,
-`config/rbac/` (generated roles + kustomization), `internal/api/rbac.go`,
+**Built:** `deploy/kind/` (`cluster.yaml`, `namespaces.yaml`,
+`seed-cluster.yaml`, `serviceaccounts.yaml`, `rbac-bindings.yaml`, `api.yaml`,
+`postgres.yaml`, `networkpolicies.yaml`, `token.sh`, `kustomization.yaml`, and
+five `*_check.sh` scripts), `config/crd/kustomization.yaml`, `config/rbac/`
+(generated roles + kustomization), `internal/api/rbac.go`,
 `internal/controller/rbac.go`, Makefile `kind-up`/`kind-down`.
-Commits `a65d1b1`, `cedf0c7`, `4c09ef2`.
+Commits `a65d1b1`, `cedf0c7`, `4c09ef2` (steps 1–3), `a67b2f9` (step 4),
+`ee09e77` (step 5), `6a6a873` (step 6), `9809221` (step 7).
+
+**What `make kind-up` does now, in order**
+
+```
+make kind-up
+ ├─ kind cluster, no default CNI (only if it doesn't exist yet)
+ ├─ Cilium via helm upgrade --install, 1 operator, --wait
+ ├─ CRDs, then wait until Established
+ ├─ kustomize → ko builds nebula-api → apply:
+ │    namespaces (Pod Security "restricted"), ServiceAccounts, RBAC,
+ │    nebula-api Deployment + NodePort, Postgres StatefulSet + headless Service,
+ │    NetworkPolicies, seed Cluster
+ ├─ Postgres password Secret (only if missing)
+ └─ token.sh: dev token Secret + .nebula/token
+```
+
+Every line is safe to run again. That's the whole point of each `||` guard,
+`helm upgrade --install` and `kubectl apply`.
 
 ### Step 1: the kind cluster
 
@@ -361,24 +381,257 @@ missing cluster says "no" to everything and would pass every "no" row.
 
 ---
 
-## Still to come in Lesson 4
+### Step 4: the API in kind, built by ko
 
-4. ko builds the API image (`KO_DOCKER_REPO=kind.local`), Deployment + NodePort
-   Service on 30080 → `curl 127.0.0.1:19080/healthz` returns `ok`.
-5. Postgres StatefulSet + PVC; password in a generated Secret.
-6. Token script: random token → Secret + `.nebula/token` (git-ignored).
-7. A CNI that enforces NetworkPolicy.
+```
+image: ko://github.com/siripat01/nebula/cmd/nebula-api     ← what you write
+        │  ko resolve: go build → tiny base image → load into kind
+        ▼
+image: kind.local/nebula-api-…:<64 hex digest>             ← what gets applied
+```
+
+- **ko** builds Go images with no Dockerfile. The base image (Chainguard static)
+  has no shell and runs as a non-root user.
+- **The tag is the digest.** The same code gives the same image, so a second
+  `kind-up` says `unchanged` and nothing restarts. `imagePullPolicy` must be
+  `IfNotPresent`: `Always` would try to pull from `kind.local`, which isn't a
+  real registry.
+- `KO_DOCKER_REPO=kind.local KIND_CLUSTER_NAME=nebula` tells ko to load the
+  image straight into the kind node.
+- `--platform linux/$(shell go env GOARCH)`: build for this machine's CPU
+  (arm64 here). A platform is always **os/arch**.
+- **Security context has two levels.** Pod: `runAsNonRoot`, `seccompProfile`.
+  Container: `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`,
+  `capabilities.drop: [ALL]`.
+- **Probes:** liveness failing means "restart me"; readiness failing means
+  "send me no traffic".
+- **Ports on a NodePort Service:** `nodePort` (on the node, 30080) → `port`
+  (on the Service, 8080) → `targetPort` (on the container, 8080).
+- **Pod Security labels go on the Namespace**, not the Deployment.
+  `pod-security.kubernetes.io/enforce: restricted` makes the cluster refuse any
+  pod that isn't locked down.
+- A CPU **limit** throttles even when the node is idle. Many teams keep only the
+  CPU request.
+
+**Mistakes we hit**
+- `ko://nebula/…`: ko needs the full import path from `go.mod`.
+- `ko` instead of `go tool ko`; `-f /config` instead of `-f -` (read the pipe).
+- `replicas` inside the pod spec: `unknown field spec.template.spec.replicas`.
+  A server dry-run (`apply --dry-run=server`) catches this before a real apply.
+- `exec format error`: the image was built for amd64, the node is arm64.
+  **Read `kubectl logs` first**, then `kubectl describe pod`.
+- `--platform arm64` → `no matching platforms in base image index`.
+- In a pipe, read the **first** error. `no objects passed to apply` only meant
+  "ko failed earlier".
+
+**Ask yourself**
+- Why does a second `kind-up` not restart the API pod?
+- Why would `imagePullPolicy: Always` break it?
+- Which security fields go on the pod, which on the container?
+
+### Step 5: Postgres as a StatefulSet
+
+| | Deployment (the API) | StatefulSet (Postgres) |
+|---|---|---|
+| Pod names | random | fixed: `nebula-postgres-0` |
+| Storage | none or shared | **its own PVC** per pod, from `volumeClaimTemplates` |
+| Pod dies | new name | same name, **same PVC reattached** |
+
+```
+volumeClaimTemplates ─▶ PVC data-nebula-postgres-0 ─▶ PV (kind's "standard": a folder on the node)
+                            ▲ outlives the pod; deleting the StatefulSet doesn't delete it
+```
+
+- **Headless Service** (`clusterIP: None`) gives stable DNS:
+  `nebula-postgres.nebula-system.svc:5432`. ClusterIP only: the laptop doesn't
+  need it.
+- **The password Secret is made by `kind-up`, once:**
+  `get secret … >/dev/null 2>&1 || create secret … "$$(openssl rand -hex 24)"`.
+  Postgres reads `POSTGRES_PASSWORD` **only when its data folder is empty**,
+  so a new password on every run would lock you out of your own data.
+- **Hex, not base64:** base64 has `/` and `+`, which break a connection URL.
+- **Running Postgres under "restricted"**
+  - start as the image's own `postgres` user, UID **999** (user, group, fsGroup);
+  - `readOnlyRootFilesystem` → `emptyDir` volumes for `/var/run/postgresql`
+    (socket) and `/tmp`;
+  - `PGDATA=/var/lib/postgresql/data/pgdata`, a **subfolder**: initdb must own
+    its folder and can't change the mount point's permissions.
+- **No identity:** no `serviceAccountName`, `automountServiceAccountToken: false`.
+  Postgres never talks to Kubernetes, so a break-in can't use a token.
+- Memory: Postgres uses 128 MB of shared buffers by default, so a 128Mi limit
+  gets it `OOMKilled`. We use 256Mi request, 512Mi limit.
+- `statefulset … configured` on every run is cosmetic: `kubectl diff` is empty
+  and `metadata.generation` stays 1. Server defaults inside
+  `volumeClaimTemplates` cause it.
+
+**Mistakes we hit**
+- No `namespace` → everything lands in `default`.
+- Secret name/key mismatch (`postgres-secret` vs `nebula-postgres`,
+  `POSTGRES_PASSWORD` vs `password`) → `CreateContainerConfigError`.
+- `$$(shell openssl …)` → `shell: not found` → **empty password**.
+  `$(shell …)` is Make's form, `$$(…)` is the shell's. Never mix them.
+- `>/dev/null 2>&1 | grep -q .` → grep never sees anything → the create runs
+  every time.
+- `volumes` inside the container. Pod level = what storage exists; container
+  level (`volumeMounts`) = where it's mounted.
+- `serviceAccountName: nebula-api` on Postgres: it would get the API's rights.
+- `pg_isready -U postgres` passed anyway: pg_isready never logs in. That's why
+  the check does a real login.
+- `delete secret` in `kind-down`: fails when the cluster is gone and stops
+  `make` before `kind delete cluster`.
+
+**Ask yourself**
+- If you delete `nebula-postgres-0`, what's the new pod's name and which PVC
+  does it get?
+- Why must the password Secret be created only once?
+- Why does Postgres have no ServiceAccount token?
+
+### Step 6: the dev token
+
+```
+Secret nebula-system/nebula-api-token (key "token")   ← the API reads it (a later lesson)
+.nebula/token  (git-ignored, mode 600)                ← you, curl and the console
+```
+
+**One rule: the Secret is the source of truth.**
+
+```
+token = read the Secret ("" if it's missing)
+if empty: token = openssl rand -hex 32; create the Secret
+always: write token to .nebula/token
+```
+
+Losing the file brings it back with the same token; a new cluster gets a new
+token and the stale file is overwritten. No extra code needed for either case.
+
+- It's **our own random string** for Nebula's API, not a Kubernetes
+  ServiceAccount token (those haven't been auto-created as Secrets since 1.24).
+- `( umask 077; printf '%s' "$token" > .nebula/token.tmp )` makes the file 600
+  **from the moment it exists**; `mv` swaps it in all at once.
+- Never `echo` a secret. Test it with `${#token}` (its length).
+- Always `--context kind-nebula`: plain `kubectl` uses whatever context is
+  current, and this machine has another cluster.
+
+**Bash you now know**
+
+| Pattern | Means |
+|---|---|
+| `set -euo pipefail` | stop on errors, unset variables and failed pipes |
+| `X=(a b c)`, then `"${X[@]}"` | an array; use it as a command prefix |
+| `x="$(command)"` | store a command's output |
+| `"$x"` | always quote variables |
+| `${#x}` | the length of x |
+| `2>/dev/null` | hide error messages |
+| `a \| b` | send a's output into b |
+| `a \|\| b` | run b only if a failed; `\|\| true` = allowed to fail |
+| `if [[ -z "$x" ]]; then … fi` | if x is empty (`-n` = not empty) |
+| `( … )` | a subshell: settings like `umask` don't leak out |
+| write to tmp, then `mv` | replace a file in one step |
+
+A shell script is a list of commands you could type by hand. Do it by hand
+first, then paste the commands in and handle the "missing" case.
+
+**Ask yourself**
+- What happens if you `rm -rf .nebula` and run `make kind-up`?
+- What happens after `make kind-down && make kind-up`?
+- Why write to a `.tmp` file first?
+
+### Step 7: Cilium and NetworkPolicy
+
+- A **CNI** gives pods their IPs and moves packets. A NetworkPolicy is only a
+  request: if the CNI doesn't enforce it, it's **silently ignored**. That's why
+  the check tests real connections.
+- kind decides on its CNI **when the cluster is created**:
+  `networking.disableDefaultCNI: true` in `cluster.yaml`, then
+  `make kind-down && make kind-up`.
+- Cilium via `helm upgrade --install … oci://quay.io/cilium/charts/cilium
+  --version 1.20.5 --set ipam.mode=kubernetes --set operator.replicas=1 --wait`.
+  `upgrade --install` is idempotent by itself. The OCI chart needs no
+  `helm repo add` (which would change your global Helm settings).
+
+**How policies decide**
+- A pod that **no** policy selects accepts traffic from everyone.
+- Once **any** policy selects it, only what some policy allows gets in.
+- So "only the API may reach X" = one policy that selects X and allows the API.
+  No deny-all policy needed.
+
+| Policy | Namespace | Protects | Allows | Port |
+|---|---|---|---|---|
+| `model-server-ingress` | support-assistant | `nebula.dev/role: model-server` | ns nebula-system **AND** `app: nebula-api` | 8000 |
+| `model-server-ingress` | research-sandbox | same | same | 8000 |
+| `postgres-ingress` | nebula-system | `app: nebula-postgres` | `app: nebula-api` | 5432 |
+
+A policy only applies in **its own namespace**, so every project needs its own
+copy. With many projects, whoever creates the namespace should also create the
+policy.
+
+**The AND/OR trap: one dash**
+
+```yaml
+- from:
+    - namespaceSelector: {…}   # ONE item, both selectors → namespace AND pod
+      podSelector: {…}
+```
+```yaml
+- from:
+    - namespaceSelector: {…}   # TWO items → namespace OR pod
+    - podSelector: {…}
+```
+
+With OR, any pod labelled `app: nebula-api` in **any** namespace gets in. The
+check's "impostor" pod tests exactly this. Select a namespace by its automatic
+label `kubernetes.io/metadata.name: <name>`.
+
+**Mistakes we hit**
+- `CiliumNetworkPolicy` with the standard API's `from:` fields. Use the
+  standard `NetworkPolicy`: it ports to EKS and GKE.
+- A copied `default-deny-all` with `ingress: [{}]`, which **allows** everything,
+  in a namespace (`production`) that doesn't exist.
+- Two policies with the same name in one namespace → the second replaces the first.
+- `name:` / `project:` as the namespace label → matches nothing → the API is
+  blocked too.
+- `docker pull` + `kind load` on every run: slow and unnecessary.
+- The second Cilium operator stuck `Pending`: two pods can't hold the same host
+  port on one node, and `--wait` turned that into a 5-minute hang.
+- Running the checks while `kind-up` was still running. Wait for the prompt.
+
+**Ask yourself**
+- Why are the model-server policies in the project namespaces, not in nebula-system?
+- What would the impostor pod do with two `from` items instead of one?
+- Why does `ingress: [{}]` allow everything?
+- Why the standard NetworkPolicy and not Cilium's own kind?
+
+---
+
+## The five checks
+
+| Script | Rows | Proves |
+|---|---|---|
+| `rbac_check.sh` | 33 | each ServiceAccount can do exactly what spec.md allows |
+| `api_check.sh` | 18 | the API runs locked down, pinned by digest, and answers on 19080 |
+| `postgres_check.sh` | 14 | login with the Secret works, and data survives a pod restart |
+| `token_check.sh` | 12 | Secret and file agree in all 4 situations; the file is private |
+| `netpol_check.sh` | 10 | only the API reaches model servers and Postgres; the impostor is blocked |
+
+```bash
+for c in rbac api postgres token netpol; do deploy/kind/${c}_check.sh | tail -1; done
+```
+
+---
 
 ## Commands you'll use often
 
 ```bash
 make gen && make lint && make test          # after any Go or marker change
 make kind-up                                # safe to run any time
-make kind-down                              # free the memory
+make kind-down                              # free the memory (new token, empty DB next time)
 kubectl kustomize deploy/kind | less        # what apply -k would send
 K="kubectl --context kind-nebula"
 $K api-resources --api-group=nebula.dev
 $K explain modeldeployment.spec
 $K get clusters,modeldeployments -A
-deploy/kind/rbac_check.sh
+$K -n nebula-system get pods                # everything Nebula runs
+$K -n nebula-system logs deploy/nebula-api  # a crash? read the logs first
+$K apply --dry-run=server -f file.yaml      # catch schema mistakes before applying
+curl -s -H "Authorization: Bearer $(cat .nebula/token)" 127.0.0.1:19080/healthz
 ```
