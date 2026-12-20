@@ -41,3 +41,25 @@ func responseError(w http.ResponseWriter, r *http.Request, err error) {
 	writeProblem(w, http.StatusInternalServerError, "internal", "Internal error",
 		"Something went wrong on the server.")
 }
+
+func badRequest(detail string) BadRequestApplicationProblemPlusJSONResponse {
+	p := Problem{
+		Type:   problemTypeBase + "invalid-request",
+		Title:  "Invalid request",
+		Status: http.StatusBadRequest,
+		Detail: detail,
+	}
+
+	return BadRequestApplicationProblemPlusJSONResponse(p)
+}
+
+func unavailable() UnavailableApplicationProblemPlusJSONResponse {
+	p := Problem{
+		Type:   problemTypeBase + "unavailable",
+		Title:  "Service unavailable",
+		Status: http.StatusServiceUnavailable,
+		Detail: "The API is starting up. Try again shortly.",
+	}
+
+	return UnavailableApplicationProblemPlusJSONResponse(p)
+}

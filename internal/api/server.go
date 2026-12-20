@@ -5,12 +5,11 @@ import (
 	"context"
 	"errors"
 	"net/http"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 var errNotImplemented = errors.New("not implemented")
-
-// Server implements [StrictServerInterface].
-type Server struct{}
 
 // Ensure that Server implements [StrictServerInterface].
 var _ StrictServerInterface = (*Server)(nil)
@@ -55,9 +54,9 @@ func (s *Server) ListWorkloads(_ context.Context, _ ListWorkloadsRequestObject) 
 	return nil, errNotImplemented
 }
 
-// ListProjects implements [StrictServerInterface].
-func (s *Server) ListProjects(_ context.Context, _ ListProjectsRequestObject) (ListProjectsResponseObject, error) {
-	return nil, errNotImplemented
+// Server implements [StrictServerInterface].
+type Server struct {
+	reader client.Reader // the cache in production, a fake client in tests
 }
 
 // NewHandler returns the HTTP handler for the whole API.
@@ -79,6 +78,11 @@ func NewHandler(s *Server) http.Handler {
 	})
 
 	return mux
+}
+
+// NewServer returns a Server that reads Kubernetes objects through r.
+func NewServer(r client.Reader) *Server {
+	return &Server{reader: r}
 }
 
 func ok(w http.ResponseWriter, _ *http.Request) {

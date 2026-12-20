@@ -64,7 +64,7 @@ func TestErrorsAreProblems(t *testing.T) {
 		{
 			name:       "stub handler",
 			method:     http.MethodGet,
-			target:     "/api/v1/projects",
+			target:     "/api/v1/projects/demo/spend/summary",
 			wantStatus: http.StatusNotImplemented,
 			wantType:   problemTypeBase + "not-implemented",
 			wantTitle:  "Not implemented",
