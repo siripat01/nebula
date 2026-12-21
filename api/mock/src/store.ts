@@ -42,7 +42,8 @@ export type Store = {
   projects: Map<string, ProjectState>;
 };
 
-export const POOL_USD_PER_GPU_HOUR: Record<string, Record<Cloud, number>> = {
+// A kind cluster (`local`) has no GPU pools, so it has no price here.
+export const POOL_USD_PER_GPU_HOUR: Record<string, Partial<Record<Cloud, number>>> = {
   "l4-ondemand": { gcp: 0.71, aws: 0.8 },
   "l4-spot": { gcp: 0.34, aws: 0.42 },
 };

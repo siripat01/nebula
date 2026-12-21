@@ -113,6 +113,7 @@ describe("token contrast", () => {
   it.each([
     ["gcp", "surface"],
     ["aws", "surface"],
+    ["local", "surface"],
   ])("chart mark %s on %s is at least 3:1", (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(3);
   });

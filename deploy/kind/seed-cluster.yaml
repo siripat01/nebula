@@ -1,0 +1,13 @@
+kind: Cluster
+apiVersion: nebula.dev/v1alpha1
+metadata:
+  name: kind-local
+spec:
+  cloud: local
+  region: kind
+  role: spoke
+  gpuType: none  # kind has no GPUs. The price is made up, so the cost views have numbers to show.
+  pools:
+    - name: cpu-local
+      capacity: on-demand
+      usdPerHour: "0.05"

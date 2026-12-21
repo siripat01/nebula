@@ -23,3 +23,8 @@ test-results/
 web/.size-limit.json
 .verify-run/
 .verify-evidence/
+
+bin/
+coverage.out
+
+.nebula/

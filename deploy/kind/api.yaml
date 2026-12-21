@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nebula-api
+  namespace: nebula-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nebula-api
+  template:
+    metadata:
+      labels:
+        app: nebula-api
+    spec:
+      containers:
+      - name: nebula-api
+        image: ko://github.com/siripat01/nebula/cmd/nebula-api
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+        ports:
+        - containerPort: 8080
+        livenessProbe:           
+          httpGet: { path: /healthz, port: 8080 }
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet: { path: /readyz, port: 8080 }
+          periodSeconds: 5
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+      serviceAccountName: nebula-api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: true
+
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: nebula-api
+  namespace: nebula-system
+spec:
+  selector:
+    app: nebula-api
+  ports:
+    - protocol: TCP
+      port: 8080
+      nodePort: 30080
+      targetPort: 8080
+  type: NodePort

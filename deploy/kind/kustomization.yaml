@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - seed-cluster.yaml
+  - serviceaccounts.yaml
+  - rbac-bindings.yaml
+  - ../../config/crd
+  - ../../config/rbac
+  - api.yaml
+  - postgres.yaml
+  - networkpolicies.yaml

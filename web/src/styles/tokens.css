@@ -6,6 +6,8 @@
   --muted: #5b6876;
   --gcp: #2f6fde;
   --aws: #d9661f;
+  /* A laptop cluster is not a cloud: neutral slate, not a brand colour. */
+  --local: #5b6876;
   --ok: #2e7d68;
   --ok-bg: #e6f2ee;
   /* Text on --ok-bg: --ok itself is 4.3:1 there, under AA. */
@@ -52,6 +54,7 @@
   --color-muted: var(--muted);
   --color-gcp: var(--gcp);
   --color-aws: var(--aws);
+  --color-local: var(--local);
   --color-ok: var(--ok);
   --color-ok-bg: var(--ok-bg);
   --color-ok-text: var(--ok-text);

@@ -22,7 +22,7 @@ export const PHASES = [
   "Pending",
   "Failed",
 ] as const satisfies readonly DisplayPhase[];
-export const CLOUDS = ["gcp", "aws"] as const satisfies readonly Cloud[];
+export const CLOUDS = ["gcp", "aws", "local"] as const satisfies readonly Cloud[];
 
 type Unlisted =
   Exclude<DeploymentPhase, (typeof PHASES)[number]> | Exclude<Cloud, (typeof CLOUDS)[number]>;
