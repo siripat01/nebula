@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -39,11 +40,6 @@ func (s *Server) GetSpendSummary(_ context.Context, _ GetSpendSummaryRequestObje
 	return nil, errNotImplemented
 }
 
-// ListClusters implements [StrictServerInterface].
-func (s *Server) ListClusters(_ context.Context, _ ListClustersRequestObject) (ListClustersResponseObject, error) {
-	return nil, errNotImplemented
-}
-
 // ListDeployments implements [StrictServerInterface].
 func (s *Server) ListDeployments(_ context.Context, _ ListDeploymentsRequestObject) (ListDeploymentsResponseObject, error) {
 	return nil, errNotImplemented
@@ -57,6 +53,7 @@ func (s *Server) ListWorkloads(_ context.Context, _ ListWorkloadsRequestObject) 
 // Server implements [StrictServerInterface].
 type Server struct {
 	reader client.Reader // the cache in production, a fake client in tests
+	now    func() time.Time
 }
 
 // NewHandler returns the HTTP handler for the whole API.
@@ -82,7 +79,7 @@ func NewHandler(s *Server) http.Handler {
 
 // NewServer returns a Server that reads Kubernetes objects through r.
 func NewServer(r client.Reader) *Server {
-	return &Server{reader: r}
+	return &Server{reader: r, now: time.Now}
 }
 
 func ok(w http.ResponseWriter, _ *http.Request) {

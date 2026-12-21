@@ -23,7 +23,6 @@ func projectFrom(ns corev1.Namespace) Project {
 	var p Project
 	var budget float64
 	var err error
-
 	if budget, err = strconv.ParseFloat(ns.Annotations[budgetAnnotation], 32); err != nil {
 		p = Project{MonthlyBudgetUsd: 0, Name: ns.Name}
 		return p
