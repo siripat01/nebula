@@ -69,6 +69,13 @@ http() { curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$URL$1" || true; }
 check "GET $URL/healthz"                       "200" "$(http /healthz)"
 check "GET $URL/readyz"                        "200" "$(http /readyz)"
 
+# Reads come from the cache: these answer only if the cache synced and the
+# ServiceAccount may list and watch what the API reads.
+check "GET /api/v1/projects"                   "200" "$(http /api/v1/projects)"
+check "GET /api/v1/clusters"                   "200" "$(http /api/v1/clusters)"
+# Tenancy on a real cluster: kube-system exists but is not a project.
+check "GET .../kube-system/deployments"        "404" "$(http /api/v1/projects/kube-system/deployments)"
+
 if (( failures > 0 )); then
   echo "$failures API check(s) failed." >&2
   exit 1

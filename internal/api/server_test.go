@@ -38,14 +38,33 @@ func decodeProblem(t *testing.T, rec *httptest.ResponseRecorder) Problem {
 }
 
 func TestProbes(t *testing.T) {
-	for _, path := range []string{"/healthz", "/readyz"} {
-		t.Run(path, func(t *testing.T) {
-			rec := serve(t, http.MethodGet, path, "")
-			if rec.Code != http.StatusOK {
-				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	tests := []struct {
+		name     string
+		path     string
+		ready    bool // whether MarkReady was called (the cache has synced)
+		wantCode int
+		wantBody string
+	}{
+		// Liveness never depends on the cache: a restart would not help it sync.
+		{"healthz before sync", "/healthz", false, http.StatusOK, "ok"},
+		{"healthz after sync", "/healthz", true, http.StatusOK, "ok"},
+		// Readiness keeps traffic away until reads can be answered.
+		{"readyz before sync", "/readyz", false, http.StatusServiceUnavailable, "cache not synced"},
+		{"readyz after sync", "/readyz", true, http.StatusOK, "ok"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &Server{}
+			if tt.ready {
+				s.MarkReady()
 			}
-			if got := rec.Body.String(); got != "ok" {
-				t.Errorf("body = %q, want %q", got, "ok")
+			rec := httptest.NewRecorder()
+			NewHandler(s).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
+			if rec.Code != tt.wantCode {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.wantCode)
+			}
+			if got := rec.Body.String(); got != tt.wantBody {
+				t.Errorf("body = %q, want %q", got, tt.wantBody)
 			}
 		})
 	}
