@@ -58,8 +58,9 @@ func (e ChatRole) Valid() bool {
 
 // Defines values for Cloud.
 const (
-	Aws Cloud = "aws"
-	Gcp Cloud = "gcp"
+	Aws   Cloud = "aws"
+	Gcp   Cloud = "gcp"
+	Local Cloud = "local"
 )
 
 // Valid indicates whether the value is a known member of the Cloud enum.
@@ -68,6 +69,8 @@ func (e Cloud) Valid() bool {
 	case Aws:
 		return true
 	case Gcp:
+		return true
+	case Local:
 		return true
 	default:
 		return false
@@ -324,12 +327,16 @@ type ChatRequest struct {
 // ChatRole Example: user
 type ChatRole string
 
-// Cloud Example: gcp
+// Cloud Where a cluster runs. `local` is a kind cluster on a laptop, for development.
+//
+// Example: gcp
 type Cloud string
 
 // Cluster Example: {"cloud":"gcp","connected":true,"gpus":{"busy":8,"total":12,"type":"L4"},"lastSeen":"2026-12-14T09:30:00Z","name":"gke-spoke-us-central1","queue":{"reason":"waiting for a spot L4","waiting":1},"region":"us-central1","role":"spoke","usdPerHour":2.67}
 type Cluster struct {
-	// Cloud Example: gcp
+	// Cloud Where a cluster runs. `local` is a kind cluster on a laptop, for development.
+	//
+	// Example: gcp
 	Cloud Cloud `json:"cloud"`
 
 	// Connected True when a spoke has pulled from the hub in the last 60 seconds.
@@ -397,7 +404,9 @@ type ClusterRole string
 //
 // Example: {"cloud":"aws","cluster":"eks-spoke-us-east-1","endpoint":"https://api.nebula.example.com/support-assistant/support-bot/v1","metrics":{"requestsPerSecond":14,"tokensPerSecond":41.8,"ttftP95Ms":312},"model":"models/qwen3-8b-support","name":"support-bot","pool":"l4-ondemand","replicas":{"max":4,"min":1,"ready":1},"runtime":"vllm","slo":{"ttftP95Ms":800},"status":{"message":"1 of 1 replicas ready","phase":"Ready"},"tier":"interactive","usdPerHour":0.8}
 type Deployment struct {
-	// Cloud Example: gcp
+	// Cloud Where a cluster runs. `local` is a kind cluster on a laptop, for development.
+	//
+	// Example: gcp
 	Cloud Cloud `json:"cloud"`
 
 	// Cluster Example: eks-spoke-us-east-1

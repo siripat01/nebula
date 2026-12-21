@@ -610,7 +610,8 @@ components:
 
     Cloud:
       type: string
-      enum: [gcp, aws]
+      description: Where a cluster runs. `local` is a kind cluster on a laptop, for development.
+      enum: [gcp, aws, local]
       example: gcp
     ClusterRole:
       type: string

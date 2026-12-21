@@ -31,6 +31,7 @@ export function deploymentPhase(d: Pick<Deployment, "status" | "replicas">): Dis
 export const clouds: Record<Cloud, { label: string; colorVar: string }> = {
   gcp: { label: "GKE", colorVar: "var(--gcp)" },
   aws: { label: "EKS", colorVar: "var(--aws)" },
+  local: { label: "kind", colorVar: "var(--local)" },
 };
 
 export type TtftStatus = { state: "idle" } | { state: "ok" | "over"; ms: number; target: number };
