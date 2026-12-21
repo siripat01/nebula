@@ -25,11 +25,6 @@ func (s *Server) CreateDeployment(_ context.Context, _ CreateDeploymentRequestOb
 	return nil, errNotImplemented
 }
 
-// GetDeployment implements [StrictServerInterface].
-func (s *Server) GetDeployment(_ context.Context, _ GetDeploymentRequestObject) (GetDeploymentResponseObject, error) {
-	return nil, errNotImplemented
-}
-
 // GetDeploymentMetrics implements [StrictServerInterface].
 func (s *Server) GetDeploymentMetrics(_ context.Context, _ GetDeploymentMetricsRequestObject) (GetDeploymentMetricsResponseObject, error) {
 	return nil, errNotImplemented
@@ -37,11 +32,6 @@ func (s *Server) GetDeploymentMetrics(_ context.Context, _ GetDeploymentMetricsR
 
 // GetSpendSummary implements [StrictServerInterface].
 func (s *Server) GetSpendSummary(_ context.Context, _ GetSpendSummaryRequestObject) (GetSpendSummaryResponseObject, error) {
-	return nil, errNotImplemented
-}
-
-// ListDeployments implements [StrictServerInterface].
-func (s *Server) ListDeployments(_ context.Context, _ ListDeploymentsRequestObject) (ListDeploymentsResponseObject, error) {
 	return nil, errNotImplemented
 }
 

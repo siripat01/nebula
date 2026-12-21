@@ -63,3 +63,12 @@ func unavailable() UnavailableApplicationProblemPlusJSONResponse {
 
 	return UnavailableApplicationProblemPlusJSONResponse(p)
 }
+
+func notFound(detail string) NotFoundApplicationProblemPlusJSONResponse {
+	return NotFoundApplicationProblemPlusJSONResponse(Problem{
+		Type:   problemTypeBase + "not-found",
+		Title:  "Not found",
+		Status: http.StatusNotFound,
+		Detail: detail,
+	})
+}
