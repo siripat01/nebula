@@ -55,7 +55,6 @@ func main() {
 
 	s := api.NewServer(mgr.GetCache())
 
-	// TODO 4: start the manager. mgr.Start(ctx) blocks until ctx is done, so
 	// it needs its own goroutine (like ListenAndServe below). If it returns an
 	// error, log it and exit 1.
 	go func() {
@@ -65,7 +64,6 @@ func main() {
 		}
 	}()
 
-	// TODO 5: in another goroutine: if warmCache(ctx, mgr.GetCache()) is true,
 	// log "cache synced" and call s.MarkReady().
 
 	go func() {
@@ -112,7 +110,6 @@ func warmCache(ctx context.Context, c cache.Cache) bool {
 		&nebulav1alpha1.Cluster{},
 		&nebulav1alpha1.ModelDeployment{},
 	} {
-		// TODO 6: c.GetInformer(ctx, obj) starts the informer for obj's type.
 		// It returns (informer, error); we only need the error. On error,
 		// return false.
 
@@ -120,7 +117,6 @@ func warmCache(ctx context.Context, c cache.Cache) bool {
 			return false
 		}
 	}
-	// TODO 7: wait for all of them. Which method on c returns a bool?
 
 	return c.WaitForCacheSync(ctx)
 }

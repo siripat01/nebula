@@ -41,7 +41,6 @@ type Server struct {
 	reader client.Reader // the cache in production, a fake client in tests
 	now    func() time.Time
 
-	// TODO 1: add a field `ready` that main's goroutine writes and every
 	ready atomic.Bool
 	// /readyz request reads, at the same time. Which type from sync/atomic?
 }
@@ -49,7 +48,6 @@ type Server struct {
 // MarkReady tells /readyz that the cache has synced, so reads are answered
 // from a full copy of the cluster.
 func (s *Server) MarkReady() {
-	// TODO 2: one line.
 	s.ready.Store(true)
 }
 
@@ -82,7 +80,6 @@ func NewServer(r client.Reader) *Server {
 // readyz answers 200 "ok" once the cache has synced, and until then
 // 503 "cache not synced", so Kubernetes sends no traffic to this pod yet.
 func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
-	// TODO 3: not ready → 503 with the text "cache not synced" (look at how
 	// ok writes its answer: header, status, body). Ready → call ok(w, r).
 	if !s.ready.Load() {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")

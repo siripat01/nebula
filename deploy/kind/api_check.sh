@@ -1,3 +1,4 @@
+
 #!/usr/bin/env bash
 # Checks that nebula-api runs on the kind cluster the way spec.md asks:
 # built by ko, pinned by digest, locked down, reachable on 127.0.0.1:19080.
