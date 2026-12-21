@@ -88,6 +88,10 @@ func goodCluster() map[string]any {
 	}
 }
 
+func pool(name, capacity, usdPerHour string) map[string]any {
+	return map[string]any{"name": name, "capacity": capacity, "usdPerHour": usdPerHour}
+}
+
 func TestModelDeploymentValidation(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -137,6 +141,21 @@ func TestClusterValidation(t *testing.T) {
 		{name: "unknown cloud", edit: func(s map[string]any) { s["cloud"] = "azure" }},
 		{name: "unknown role", edit: func(s map[string]any) { s["role"] = "leader" }},
 		{name: "missing region", edit: func(s map[string]any) { delete(s, "region") }},
+		{name: "a priced pool", edit: func(s map[string]any) {
+			s["pools"] = []any{pool("l4-spot", "spot", "0.28")}
+		}, accept: true},
+		{name: "pool with unknown capacity", edit: func(s map[string]any) {
+			s["pools"] = []any{pool("l4-spot", "reserved", "0.28")}
+		}},
+		{name: "pool price is not a number", edit: func(s map[string]any) {
+			s["pools"] = []any{pool("l4-spot", "spot", "cheap")}
+		}},
+		{name: "pool price is negative", edit: func(s map[string]any) {
+			s["pools"] = []any{pool("l4-spot", "spot", "-1")}
+		}},
+		{name: "the same pool twice", edit: func(s map[string]any) {
+			s["pools"] = []any{pool("l4-spot", "spot", "0.28"), pool("l4-spot", "spot", "0.30")}
+		}},
 	}
 	for i, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

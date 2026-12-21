@@ -50,9 +50,35 @@ spec:
                 minLength: 1
                 type: string
               pools:
+                description: Pools are the GPU pools this cluster offers, with their
+                  prices.
                 items:
-                  type: string
+                  description: PoolOffer is one GPU pool a cluster offers and what
+                    one replica on it costs.
+                  properties:
+                    capacity:
+                      enum:
+                      - spot
+                      - on-demand
+                      type: string
+                    name:
+                      minLength: 1
+                      type: string
+                    usdPerHour:
+                      description: |-
+                        UsdPerHour is the price of one replica for one hour, as a decimal string
+                        such as "0.71". Kubernetes API conventions avoid floats in resources.
+                      pattern: ^[0-9]+(\.[0-9]+)?$
+                      type: string
+                  required:
+                  - capacity
+                  - name
+                  - usdPerHour
+                  type: object
                 type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
               region:
                 minLength: 1
                 type: string

@@ -35,11 +35,6 @@ func (s *Server) GetSpendSummary(_ context.Context, _ GetSpendSummaryRequestObje
 	return nil, errNotImplemented
 }
 
-// ListWorkloads implements [StrictServerInterface].
-func (s *Server) ListWorkloads(_ context.Context, _ ListWorkloadsRequestObject) (ListWorkloadsResponseObject, error) {
-	return nil, errNotImplemented
-}
-
 // Server implements [StrictServerInterface].
 type Server struct {
 	reader client.Reader // the cache in production, a fake client in tests

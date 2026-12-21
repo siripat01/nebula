@@ -13,8 +13,23 @@ type ClusterSpec struct {
 	Role string `json:"role"`
 	// +kubebuilder:validation:MinLength=1
 	GpuType string `json:"gpuType"`
+	// Pools are the GPU pools this cluster offers, with their prices.
 	// +optional
-	Pools []string `json:"pools,omitempty"`
+	// +listType=map
+	// +listMapKey=name
+	Pools []PoolOffer `json:"pools,omitempty"`
+}
+
+// PoolOffer is one GPU pool a cluster offers and what one replica on it costs.
+type PoolOffer struct {
+	// +kubebuilder:validation:MinLength=1
+	Name string `json:"name"`
+	// +kubebuilder:validation:Enum=spot;on-demand
+	Capacity string `json:"capacity"`
+	// UsdPerHour is the price of one replica for one hour, as a decimal string
+	// such as "0.71". Kubernetes API conventions avoid floats in resources.
+	// +kubebuilder:validation:Pattern=`^[0-9]+(\.[0-9]+)?$`
+	UsdPerHour string `json:"usdPerHour"`
 }
 
 // GPUCount is how many GPUs a cluster has and how many are in use.

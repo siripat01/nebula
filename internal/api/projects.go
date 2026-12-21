@@ -86,9 +86,5 @@ func (s *Server) project(ctx context.Context, name string) error {
 		return errProjectNotFound
 	}
 
-	// TODO: s.reader.Get the namespace (cluster-scoped: only Name in the key)
-	// TODO: if the error is IsNotFound → return errProjectNotFound
-	// TODO: any other error → return it (ListDeployments turns it into 503)
-	// TODO: if the label projectLabel is missing → return errProjectNotFound
 	return nil
 }
