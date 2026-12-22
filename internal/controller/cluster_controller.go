@@ -35,30 +35,15 @@ func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 // Reconcile writes a heartbeat if the last one is heartbeatEvery old, and
 // asks to be called again when the next one is due.
 func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	// TODO(you) 1: if req.Name is not r.Name, it is another cluster's
-	// heartbeat, not ours: return ctrl.Result{}, nil.
-
 	if req.Name != r.Name {
 		return ctrl.Result{}, nil
 	}
 
-	// TODO(you) 2: get the Cluster into a variable. The same as in the
-	// ModelDeployment's Reconcile, not found included.
 	var cs nebulav1alpha1.Cluster
 	if err := r.Client.Get(ctx, req.NamespacedName, &cs); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 
-	// TODO(you) 3: if a beat is not due yet, do not write. Ask to be called
-	// when it is.
-	//   now := r.Now()
-	//   Status.LastSeen is a pointer: nil means "never", so a beat is due.
-	//   Else age := now.Sub(<LastSeen>.Time), and when age < heartbeatEvery:
-	//     return ctrl.Result{RequeueAfter: <the time left>}, nil
-	//
-	// Hint (concept): our own write in TODO 4 changes the Cluster, so the
-	// watch calls Reconcile again at once. Without this check it would write
-	// again, and again.
 	now := r.Now()
 	if cs.Status.LastSeen != nil {
 		age := now.Sub(cs.Status.LastSeen.Time)
@@ -67,9 +52,6 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		}
 	}
 
-	// TODO(you) 4: set Status.LastSeen to &metav1.Time{Time: now}, update the
-	// status (return the error, wrapped, like last time), then
-	// return ctrl.Result{RequeueAfter: heartbeatEvery}, nil.
 	cs.Status.LastSeen = &metav1.Time{Time: now}
 	if err := r.Client.Status().Update(ctx, &cs); err != nil {
 		return ctrl.Result{}, fmt.Errorf("update status: %w", err)
