@@ -5,6 +5,7 @@ import (
 	"flag"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/go-logr/logr"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -19,6 +20,7 @@ var version = "development"
 func main() {
 	profileName := flag.String("profile", "fake", "the runtime profile for every deployment")
 	image := flag.String("model-image", "", "the model server image the profile runs")
+	clusterName := flag.String("cluster-name", "kind-local", "the Cluster this controller runs in and sends heartbeats for")
 	leaderElect := flag.Bool("leader-elect", false, "reconcile only while holding the Lease, so two replicas never both write")
 	probeAddr := flag.String("health-addr", ":8081", "listen address of /healthz and /readyz")
 	flag.Parse()
@@ -28,14 +30,14 @@ func main() {
 	ctrl.SetLogger(logr.FromSlogHandler(log.Handler()))
 	log.Info("starting", "version", version, "profile", *profileName, "image", *image)
 
-	if err := run(*profileName, *image, *leaderElect, *probeAddr); err != nil {
+	if err := run(*profileName, *image, *clusterName, *leaderElect, *probeAddr); err != nil {
 		log.Error("controller", "err", err)
 		os.Exit(1)
 	}
 	log.Info("stopped")
 }
 
-func run(profileName, image string, leaderElect bool, probeAddr string) error {
+func run(profileName, image, clusterName string, leaderElect bool, probeAddr string) error {
 	profile, err := controller.NewProfile(profileName, image)
 	if err != nil {
 		return err
@@ -68,6 +70,10 @@ func run(profileName, image string, leaderElect bool, probeAddr string) error {
 
 	r := &controller.ModelDeploymentReconciler{Client: mgr.GetClient(), Profile: profile}
 	if err := r.SetupWithManager(mgr); err != nil {
+		return err
+	}
+	c := &controller.ClusterReconciler{Client: mgr.GetClient(), Name: clusterName, Now: time.Now}
+	if err := c.SetupWithManager(mgr); err != nil {
 		return err
 	}
 	return mgr.Start(ctrl.SetupSignalHandler())

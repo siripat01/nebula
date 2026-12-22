@@ -21,6 +21,7 @@ spec:
         # image is its own list item, not --model-image=ko://...
         args:
         - --leader-elect
+        - --cluster-name=kind-local
         - --profile=fake
         - --model-image
         - ko://github.com/siripat01/nebula/cmd/fake-llm
