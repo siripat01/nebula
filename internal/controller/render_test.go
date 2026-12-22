@@ -73,6 +73,9 @@ func TestRenderDeployment(t *testing.T) {
 	if dep.Spec.Template.Labels[deploymentLabel] != "chat" {
 		t.Errorf("pod labels = %v: the selector must match them", dep.Spec.Template.Labels)
 	}
+	if got := dep.Spec.Template.Labels["nebula.dev/role"]; got != "model-server" {
+		t.Errorf("pod label nebula.dev/role = %q, want model-server: the NetworkPolicy selects it", got)
+	}
 
 	pod := dep.Spec.Template.Spec
 	if pod.SecurityContext == nil || pod.SecurityContext.RunAsNonRoot == nil || !*pod.SecurityContext.RunAsNonRoot {

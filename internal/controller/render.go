@@ -17,6 +17,8 @@ const (
 	deploymentLabel = "nebula.dev/deployment"
 	managedByLabel  = "app.kubernetes.io/managed-by"
 	portName        = "http"
+	roleLabel       = "nebula.dev/role"
+	roleModelServer = "model-server"
 )
 
 // render returns the Deployment and Service that run md with profile p.
@@ -33,7 +35,11 @@ func render(md *nebulav1alpha1.ModelDeployment, p Profile) (*appsv1.Deployment, 
 			Replicas: ptr.To(desiredReplicas(md.Spec.Replicas)),
 			Selector: &metav1.LabelSelector{MatchLabels: selector},
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: selector},
+				// The role label is what the NetworkPolicy in deploy/kind selects.
+				ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{
+					deploymentLabel: md.Name,
+					roleLabel:       roleModelServer,
+				}},
 				Spec: corev1.PodSpec{
 					SecurityContext: &corev1.PodSecurityContext{
 						RunAsNonRoot:   ptr.To(true),
