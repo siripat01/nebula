@@ -143,7 +143,6 @@ func (c Config) chat(w http.ResponseWriter, r *http.Request) {
 
 	for i, tok := range tokens {
 		if i > 0 {
-			// wait c.interval(); if sleep says false, return
 			if ok := sleep(ctx, c.interval()); !ok {
 				return
 			}

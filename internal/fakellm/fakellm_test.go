@@ -39,20 +39,6 @@ func post(t *testing.T, cfg Config, body string) response {
 	return response{StatusCode: resp.StatusCode, Header: resp.Header, Body: resp.Body}
 }
 
-// TODO (yours): TestChatStreamsTheReply. Post streamBody to
-// Config{Reply: "Hello fake world"}, then read the stream back:
-//
-//   - status 200 and Content-Type "text/event-stream"
-//   - bufio.NewScanner(resp.Body); for each line that starts with "data: ":
-//     if the rest is "[DONE]", remember that and stop;
-//     else json.Unmarshal it into a chunk
-//   - join every choice's Delta.Content: it must equal "Hello fake world"
-//   - the first chunk's role is "assistant"; every chunk's Model is "tiny"
-//   - one chunk has Usage: completion_tokens 3, prompt_tokens 3 ("say hi please")
-//   - [DONE] came last
-//
-// Write it first: it fails until TODOs 1–7 work, and tells you which part is wrong.
-
 func TestChatStreamsTheReply(t *testing.T) {
 	resp := post(t, Config{Reply: "Hello fake world"}, streamBody)
 	if resp.StatusCode != http.StatusOK {
