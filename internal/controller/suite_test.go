@@ -9,18 +9,17 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
-
-	nebulav1alpha1 "github.com/siripat01/nebula/pkg/apis/nebula/v1alpha1"
 )
 
 // k8s talks to the envtest API server. It is nil when KUBEBUILDER_ASSETS is
 // not set; tests that need it call needAPIServer.
 var k8s client.WithWatch
+
+// restConfig is how to reach that API server, for tests that start a manager.
+var restConfig *rest.Config
 
 // TestMain starts a real kube-apiserver and etcd (envtest) with Nebula's CRDs.
 // There is no kube-controller-manager: nothing runs pods, fills a
@@ -41,10 +40,8 @@ func TestMain(m *testing.M) {
 	}
 
 	code := 1
-	scheme := runtime.NewScheme()
-	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
-	utilruntime.Must(nebulav1alpha1.AddToScheme(scheme))
-	if k8s, err = client.NewWithWatch(cfg, client.Options{Scheme: scheme}); err != nil {
+	restConfig = cfg
+	if k8s, err = client.NewWithWatch(cfg, client.Options{Scheme: NewScheme()}); err != nil {
 		fmt.Fprintln(os.Stderr, "client:", err)
 	} else {
 		code = m.Run()

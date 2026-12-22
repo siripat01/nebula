@@ -103,6 +103,29 @@ func allReady(dep *appsv1.Deployment) func(*appsv1.DeploymentStatus) {
 	}
 }
 
+// createCrashingPod adds a pod of the Deployment whose container keeps crashing.
+func (f *fixture) createCrashingPod() {
+	f.t.Helper()
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: f.key.Namespace,
+			Name:      "chat-1",
+			Labels:    map[string]string{deploymentLabel: "chat"},
+		},
+		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "model-server", Image: "x"}}},
+	}
+	if err := k8s.Create(f.ctx, pod); err != nil {
+		f.t.Fatal(err)
+	}
+	pod.Status.ContainerStatuses = []corev1.ContainerStatus{{
+		Name:  "model-server",
+		State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}},
+	}}
+	if err := k8s.Status().Update(f.ctx, pod); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
 func (f *fixture) wantStatus(phase, message string) *nebulav1alpha1.ModelDeployment {
 	f.t.Helper()
 	md := f.modelDeployment()
@@ -177,24 +200,7 @@ func TestReconcileFailsOnACrashingPod(t *testing.T) {
 	f := newFixture(t)
 	f.reconcile()
 
-	pod := &corev1.Pod{
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: f.key.Namespace,
-			Name:      "chat-1",
-			Labels:    map[string]string{deploymentLabel: "chat"},
-		},
-		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "model-server", Image: "x"}}},
-	}
-	if err := k8s.Create(f.ctx, pod); err != nil {
-		t.Fatal(err)
-	}
-	pod.Status.ContainerStatuses = []corev1.ContainerStatus{{
-		Name:  "model-server",
-		State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}},
-	}}
-	if err := k8s.Status().Update(f.ctx, pod); err != nil {
-		t.Fatal(err)
-	}
+	f.createCrashingPod()
 	f.reconcile()
 
 	f.wantStatus(phaseFailed, "chat-1: CrashLoopBackOff")

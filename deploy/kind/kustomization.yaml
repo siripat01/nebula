@@ -8,5 +8,6 @@ resources:
   - ../../config/crd
   - ../../config/rbac
   - api.yaml
+  - controller.yaml
   - postgres.yaml
   - networkpolicies.yaml

@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nebula-controller
+  namespace: nebula-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nebula-controller
+  template:
+    metadata:
+      labels:
+        app: nebula-controller
+    spec:
+      serviceAccountName: nebula-controller
+      containers:
+      - name: nebula-controller
+        image: ko://github.com/siripat01/nebula/cmd/nebula-controller
+        # ko replaces a value only when the whole value is a ko:// path, so the
+        # image is its own list item, not --model-image=ko://...
+        args:
+        - --leader-elect
+        - --profile=fake
+        - --model-image
+        - ko://github.com/siripat01/nebula/cmd/fake-llm
+        ports:
+        - name: health
+          containerPort: 8081
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+          limits:
+            memory: "128Mi"
+        livenessProbe:
+          httpGet: { path: /healthz, port: health }
+          periodSeconds: 10
+        readinessProbe:
+          httpGet: { path: /readyz, port: health }
+          periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
