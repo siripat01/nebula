@@ -113,7 +113,18 @@ func (s *Server) GetDeployment(ctx context.Context, req GetDeploymentRequestObje
 		return GetDeployment503ApplicationProblemPlusJSONResponse{unavailable()}, nil
 	}
 
-	if err := s.reader.Get(ctx, client.ObjectKey{Namespace: req.Project, Name: req.Name}, &md); err != nil {
+	// TODO(you): the cache may not have seen a new deployment yet.
+	//   1. Put the key in a variable, and the error of s.reader.Get in err.
+	//   2. Only when err is "not found", ask once more with s.direct.Get and put
+	//      that error in the SAME err.
+	//   3. Then handle err as before.
+
+	key := client.ObjectKey{Namespace: req.Project, Name: req.Name}
+	err := s.reader.Get(ctx, key, &md) // 1. ask the cache
+	if apierrors.IsNotFound(err) {
+		err = s.direct.Get(ctx, key, &md) // 2. not there? ask Kubernetes
+	}
+	if err != nil { // 3. still an error?
 		if apierrors.IsNotFound(err) {
 			return GetDeployment404ApplicationProblemPlusJSONResponse{notFound("deployment " + req.Name)}, nil
 		}

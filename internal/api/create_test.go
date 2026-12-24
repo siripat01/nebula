@@ -184,7 +184,7 @@ func TestDryRunReaderFails(t *testing.T) {
 		}).
 		Build()
 
-	rec := post(t, NewServer(c, c), dryRunPath, validSpec())
+	rec := post(t, NewServer(c, c, c), dryRunPath, validSpec())
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503; body: %s", rec.Code, rec.Body)
 	}
@@ -294,7 +294,7 @@ func TestCreateWriterFails(t *testing.T) {
 		}).
 		Build()
 
-	rec := post(t, NewServer(c, c), createPath, validSpec())
+	rec := post(t, NewServer(c, c, c), createPath, validSpec())
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503; body: %s", rec.Code, rec.Body)
 	}

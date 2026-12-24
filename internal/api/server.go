@@ -34,6 +34,7 @@ func (s *Server) GetSpendSummary(_ context.Context, _ GetSpendSummaryRequestObje
 // Server implements [StrictServerInterface].
 type Server struct {
 	reader client.Reader // the cache in production, a fake client in tests
+	direct client.Reader // straight to the Kubernetes API: always fresh, but slower
 	writer client.Writer // straight to the Kubernetes API; the cache is read-only
 	now    func() time.Time
 
@@ -68,10 +69,10 @@ func NewHandler(s *Server) http.Handler {
 	return mux
 }
 
-// NewServer returns a Server that reads Kubernetes objects through r and
-// writes them through w.
-func NewServer(r client.Reader, w client.Writer) *Server {
-	return &Server{reader: r, writer: w, now: time.Now}
+// NewServer returns a Server that reads Kubernetes objects from cached, or from
+// direct when the cache may be behind, and writes them through w.
+func NewServer(cached, direct client.Reader, w client.Writer) *Server {
+	return &Server{reader: cached, direct: direct, writer: w, now: time.Now}
 }
 
 // readyz answers 200 "ok" once the cache has synced, and until then
