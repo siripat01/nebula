@@ -53,7 +53,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	s := api.NewServer(mgr.GetCache())
+	s := api.NewServer(mgr.GetCache(), mgr.GetClient())
 
 	// it needs its own goroutine (like ListenAndServe below). If it returns an
 	// error, log it and exit 1.

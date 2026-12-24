@@ -184,22 +184,118 @@ func TestDryRunReaderFails(t *testing.T) {
 		}).
 		Build()
 
-	rec := post(t, NewServer(c), dryRunPath, validSpec())
+	rec := post(t, NewServer(c, c), dryRunPath, validSpec())
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503; body: %s", rec.Code, rec.Body)
 	}
 }
 
+const createPath = "/api/v1/projects/support-assistant/deployments"
+
+func decodeCreated(t *testing.T, rec *httptest.ResponseRecorder) Deployment {
+	t.Helper()
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want 201; body: %s", rec.Code, rec.Body)
+	}
+	var d Deployment
+	if err := json.NewDecoder(rec.Body).Decode(&d); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
 // dryRun is optional, so the handler must not read it without a nil check.
-func TestCreateIsNotADryRun(t *testing.T) {
+func TestCreate(t *testing.T) {
 	for _, query := range []string{"", "?dryRun=false"} {
 		t.Run("query "+query, func(t *testing.T) {
-			target := "/api/v1/projects/support-assistant/deployments" + query
-			rec := post(t, newTestServer(t, createFixture()...), target, validSpec())
-			// Step 3 creates the deployment and changes this to 201.
-			if rec.Code != http.StatusNotImplemented {
-				t.Errorf("status = %d, want 501; body: %s", rec.Code, rec.Body)
+			s := newTestServer(t, createFixture()...)
+
+			got := decodeCreated(t, post(t, s, createPath+query, validSpec()))
+			if got.Name != "new-bot" || got.Pool != "l4-ondemand" || got.Replicas.Max != 4 {
+				t.Errorf("body = %+v, want the requested deployment", got)
+			}
+			if got.Status.Phase != DeploymentPhasePending {
+				t.Errorf("phase = %q, want Pending: nothing runs yet", got.Status.Phase)
+			}
+			if got.Cluster != "gke-spoke" || got.Cloud != Gcp {
+				t.Errorf("cluster, cloud = %q, %q; want gke-spoke, gcp", got.Cluster, got.Cloud)
+			}
+
+			var md nebulav1alpha1.ModelDeployment
+			key := client.ObjectKey{Namespace: "support-assistant", Name: "new-bot"}
+			if err := s.reader.Get(context.Background(), key, &md); err != nil {
+				t.Fatalf("the resource is not in Kubernetes: %v", err)
+			}
+			if md.Spec != specFrom(validSpec()) {
+				t.Errorf("spec = %+v, want %+v", md.Spec, specFrom(validSpec()))
 			}
 		})
+	}
+}
+
+// The create response and a later GET must agree, or the console would show
+// the cluster once and then lose it.
+func TestCreateThenGet(t *testing.T) {
+	s := newTestServer(t, createFixture()...)
+	created := decodeCreated(t, post(t, s, createPath, validSpec()))
+
+	rec := get(t, s, createPath+"/new-bot")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body)
+	}
+	var got Deployment
+	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != created {
+		t.Errorf("GET = %+v\nwant the created %+v", got, created)
+	}
+}
+
+func TestCreateDuplicate(t *testing.T) {
+	s := newTestServer(t, createFixture()...)
+	decodeCreated(t, post(t, s, createPath, validSpec()))
+
+	second := validSpec()
+	second.Model = "models/other"
+	rec := post(t, s, createPath, second)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("status = %d, want 409; body: %s", rec.Code, rec.Body)
+	}
+	if p := decodeProblem(t, rec); !strings.Contains(p.Detail, "new-bot") {
+		t.Errorf("detail = %q, want it to name new-bot", p.Detail)
+	}
+
+	var md nebulav1alpha1.ModelDeployment
+	key := client.ObjectKey{Namespace: "support-assistant", Name: "new-bot"}
+	if err := s.reader.Get(context.Background(), key, &md); err != nil {
+		t.Fatal(err)
+	}
+	if md.Spec.Model != validSpec().Model {
+		t.Errorf("model = %q: the second create changed the first deployment", md.Spec.Model)
+	}
+}
+
+// A name is unique inside one project, not across all of them.
+func TestCreateSameNameInAnotherProject(t *testing.T) {
+	s := newTestServer(t, createFixture()...)
+	decodeCreated(t, post(t, s, createPath, validSpec()))
+	decodeCreated(t, post(t, s, "/api/v1/projects/research-sandbox/deployments", validSpec()))
+}
+
+func TestCreateWriterFails(t *testing.T) {
+	c := fake.NewClientBuilder().
+		WithScheme(NewScheme()).
+		WithObjects(createFixture()...).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Create: func(context.Context, client.WithWatch, client.Object, ...client.CreateOption) error {
+				return errors.New("connection refused")
+			},
+		}).
+		Build()
+
+	rec := post(t, NewServer(c, c), createPath, validSpec())
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("status = %d, want 503; body: %s", rec.Code, rec.Body)
 	}
 }

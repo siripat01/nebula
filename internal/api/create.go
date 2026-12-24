@@ -6,11 +6,16 @@ import (
 	"fmt"
 	"math"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
 
 	"github.com/siripat01/nebula/internal/placement"
 	nebulav1alpha1 "github.com/siripat01/nebula/pkg/apis/nebula/v1alpha1"
 )
+
+// clusterAnnotation records which cluster placement chose.
+const clusterAnnotation = "nebula.dev/cluster"
 
 // CreateDeployment implements [StrictServerInterface].
 func (s *Server) CreateDeployment(ctx context.Context, req CreateDeploymentRequestObject) (CreateDeploymentResponseObject, error) {
@@ -32,7 +37,6 @@ func (s *Server) CreateDeployment(ctx context.Context, req CreateDeploymentReque
 
 	placed, err := placement.Place(specFrom(*req.Body), list.Items)
 	if errors.Is(err, placement.ErrNoCluster) {
-		// the user's mistake: return a 400 with err.Error()
 		return CreateDeployment400ApplicationProblemPlusJSONResponse{badRequest(err.Error())}, nil
 	}
 	if err != nil {
@@ -43,7 +47,34 @@ func (s *Server) CreateDeployment(ctx context.Context, req CreateDeploymentReque
 		return CreateDeployment200JSONResponse(placementFrom(placed)), nil
 	}
 
-	return nil, errNotImplemented // step 3 creates the deployment here
+	md := nebulav1alpha1.ModelDeployment{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        req.Body.Name,
+			Namespace:   req.Project,
+			Annotations: map[string]string{clusterAnnotation: placed.Chosen.Cluster},
+		},
+		Spec: specFrom(*req.Body),
+	}
+
+	if err := s.writer.Create(ctx, &md); err != nil {
+		if apierrors.IsAlreadyExists(err) {
+			return CreateDeployment409ApplicationProblemPlusJSONResponse{conflict("deployment " + md.Name + " already exists")}, nil
+		}
+		return CreateDeployment503ApplicationProblemPlusJSONResponse{unavailable()}, nil
+	}
+
+	return CreateDeployment201JSONResponse(deploymentFrom(md, cloudIn(list.Items, placed.Chosen.Cluster))), nil
+}
+
+// cloudIn returns the cloud of the named cluster. It searches the list we
+// already have: once the deployment exists, no later step may fail.
+func cloudIn(clusters []nebulav1alpha1.Cluster, name string) Cloud {
+	for _, c := range clusters {
+		if c.Name == name {
+			return Cloud(c.Spec.Cloud)
+		}
+	}
+	return ""
 }
 
 // validateSpec returns the first problem with a requested deployment, in words

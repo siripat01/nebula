@@ -33,12 +33,18 @@ func deploymentFrom(md nebulav1alpha1.ModelDeployment, cloud Cloud) Deployment {
 		},
 		Slo:     Slo{TtftP95Ms: float32(md.Spec.SLO.TTFTP95Ms)},
 		Status:  DeploymentStatus{Phase: phase, Message: md.Status.Message},
-		Cluster: md.Status.Cluster,
+		Cluster: clusterOf(md),
 		Cloud:   cloud,
 		// The in-cluster URL until the chat proxy (Lesson 10b) gives a public one.
 		Endpoint: md.Status.Endpoint,
 		// Metrics and UsdPerHour stay zero until step 5 and Lesson 11.
 	}
+}
+
+// clusterOf names the cluster md runs on, or "" before placement. Only the
+// controller may write status, so the API records its choice as an annotation.
+func clusterOf(md nebulav1alpha1.ModelDeployment) string {
+	return cmp.Or(md.Status.Cluster, md.Annotations[clusterAnnotation])
 }
 
 // clouds maps each cluster's name to its cloud.
@@ -90,7 +96,7 @@ func (s *Server) ListDeployments(ctx context.Context, req ListDeploymentsRequest
 
 	items := make([]Deployment, 0, len(page))
 	for _, md := range page {
-		items = append(items, deploymentFrom(md, clouds[md.Status.Cluster]))
+		items = append(items, deploymentFrom(md, clouds[clusterOf(md)]))
 	}
 
 	return ListDeployments200JSONResponse{Items: items, NextCursor: next}, nil
@@ -119,5 +125,5 @@ func (s *Server) GetDeployment(ctx context.Context, req GetDeploymentRequestObje
 		return GetDeployment503ApplicationProblemPlusJSONResponse{unavailable()}, nil
 	}
 
-	return GetDeployment200JSONResponse(deploymentFrom(md, clouds[md.Status.Cluster])), nil
+	return GetDeployment200JSONResponse(deploymentFrom(md, clouds[clusterOf(md)])), nil
 }

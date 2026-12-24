@@ -50,7 +50,7 @@ func workloadFrom(md nebulav1alpha1.ModelDeployment, cluster nebulav1alpha1.Clus
 	w := Workload{
 		Kind:    ModelDeployment,
 		Name:    md.Name,
-		Cluster: md.Status.Cluster,
+		Cluster: clusterOf(md),
 		Gpus:    WorkloadGpus{Count: ready, Type: cluster.GpuType, Capacity: OnDemand},
 		Status:  WorkloadStatus{Phase: workloadPhase(md.Status.Phase), Message: md.Status.Message},
 	}
@@ -103,7 +103,7 @@ func (s *Server) ListWorkloads(ctx context.Context, req ListWorkloadsRequestObje
 
 	all := make([]Workload, 0, len(list.Items))
 	for _, md := range list.Items {
-		w := workloadFrom(md, specs[md.Status.Cluster])
+		w := workloadFrom(md, specs[clusterOf(md)])
 		if req.Params.Phase != nil && w.Status.Phase != *req.Params.Phase {
 			continue // a phase was asked for, and this one isn't it
 		}

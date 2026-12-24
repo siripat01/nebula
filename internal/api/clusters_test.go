@@ -207,7 +207,7 @@ func TestListClustersReaderFails(t *testing.T) {
 		}).
 		Build()
 
-	rec := get(t, NewServer(c), "/api/v1/clusters")
+	rec := get(t, NewServer(c, c), "/api/v1/clusters")
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503; body: %s", rec.Code, rec.Body)
 	}

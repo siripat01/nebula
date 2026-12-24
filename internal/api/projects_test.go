@@ -47,7 +47,7 @@ func clusterFixture() []client.Object {
 func newTestServer(t *testing.T, objs ...client.Object) *Server {
 	t.Helper()
 	c := fake.NewClientBuilder().WithScheme(NewScheme()).WithObjects(objs...).Build()
-	return NewServer(c)
+	return NewServer(c, c)
 }
 
 // get sends a GET through the full API handler of s.
@@ -176,7 +176,7 @@ func TestListProjectsReaderFails(t *testing.T) {
 		}).
 		Build()
 
-	rec := get(t, NewServer(c), "/api/v1/projects")
+	rec := get(t, NewServer(c, c), "/api/v1/projects")
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503; body: %s", rec.Code, rec.Body)
 	}
