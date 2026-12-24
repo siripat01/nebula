@@ -218,8 +218,76 @@ func TestGetDeploymentReaderFails(t *testing.T) {
 		}).
 		Build()
 
-	rec := get(t, NewServer(c), "/api/v1/projects/support-assistant/deployments/support-bot")
+	rec := get(t, NewServer(c, c, c), "/api/v1/projects/support-assistant/deployments/support-bot")
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503; body: %s", rec.Code, rec.Body)
+	}
+}
+
+// readerWith returns a fake client that holds objs, and a counter of how many
+// ModelDeployments were read from it one at a time. A non-nil fail is returned
+// by those reads.
+func readerWith(fail error, objs ...client.Object) (client.WithWatch, *int) {
+	reads := new(int)
+	c := fake.NewClientBuilder().
+		WithScheme(NewScheme()).
+		WithObjects(objs...).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+				if _, ok := obj.(*nebulav1alpha1.ModelDeployment); ok {
+					*reads++
+					if fail != nil {
+						return fail
+					}
+				}
+				return c.Get(ctx, key, obj, opts...)
+			},
+		}).
+		Build()
+	return c, reads
+}
+
+// A create goes straight to Kubernetes and the cache hears about it a moment
+// later. A GET in between must still find the deployment.
+func TestGetDeploymentReadsYourWrites(t *testing.T) {
+	cached, _ := readerWith(nil, createFixture()...)
+	direct, _ := readerWith(nil, createFixture()...)
+	s := NewServer(cached, direct, direct) // the cache never hears about writes
+	decodeCreated(t, post(t, s, createPath, validSpec()))
+
+	rec := get(t, s, createPath+"/new-bot")
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want 200; body: %s", rec.Code, rec.Body)
+	}
+}
+
+func TestGetDeploymentDirectRead(t *testing.T) {
+	broken := errors.New("connection refused")
+	tests := []struct {
+		name      string
+		target    string
+		cacheErr  error
+		directErr error
+		status    int
+		reads     int // direct reads
+	}{
+		{"in the cache", "/support-bot", nil, nil, http.StatusOK, 0},
+		{"in neither", "/nope", nil, nil, http.StatusNotFound, 1},
+		{"not in the cache, direct read fails", "/nope", nil, broken, http.StatusServiceUnavailable, 1},
+		{"cache fails", "/support-bot", broken, nil, http.StatusServiceUnavailable, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cached, _ := readerWith(tt.cacheErr, deploymentFixture()...)
+			direct, reads := readerWith(tt.directErr, deploymentFixture()...)
+
+			rec := get(t, NewServer(cached, direct, direct), createPath+tt.target)
+			if rec.Code != tt.status {
+				t.Errorf("status = %d, want %d; body: %s", rec.Code, tt.status, rec.Body)
+			}
+			if *reads != tt.reads {
+				t.Errorf("direct reads = %d, want %d", *reads, tt.reads)
+			}
+		})
 	}
 }

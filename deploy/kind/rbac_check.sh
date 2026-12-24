@@ -67,6 +67,8 @@ check yes "$CONTROLLER" "$PROJECT_NS" update modeldeployments.nebula.dev/status
 check yes "$CONTROLLER" "$PROJECT_NS" create deployments.apps
 check yes "$CONTROLLER" "$PROJECT_NS" update deployments.apps
 check yes "$CONTROLLER" "$PROJECT_NS" create services
+check yes "$CONTROLLER" -           list   pods
+check yes "$CONTROLLER" -           watch  pods
 check yes "$CONTROLLER" -           list   clusters.nebula.dev
 check yes "$CONTROLLER" -           update clusters.nebula.dev/status
 check yes "$CONTROLLER" "$SYSTEM_NS"  create leases.coordination.k8s.io
@@ -76,6 +78,7 @@ check no  "$CONTROLLER" "$SYSTEM_NS"  get    secrets
 check no  "$CONTROLLER" -           list   secrets
 check no  "$CONTROLLER" "$PROJECT_NS" create modeldeployments.nebula.dev
 check no  "$CONTROLLER" "$PROJECT_NS" update modeldeployments.nebula.dev
+check no  "$CONTROLLER" "$PROJECT_NS" create pods
 check no  "$CONTROLLER" -           create namespaces
 
 echo

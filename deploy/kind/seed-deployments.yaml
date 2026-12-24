@@ -1,0 +1,27 @@
+# Two deployments, so the console and the API have something to show on kind.
+# The fake profile serves both; the model name is only what the chat API echoes.
+apiVersion: nebula.dev/v1alpha1
+kind: ModelDeployment
+metadata:
+  name: support-chat
+  namespace: support-assistant
+spec:
+  model: models/qwen3-8b-support
+  runtime: vllm
+  tier: interactive
+  pool: cpu-local
+  replicas: { min: 1, max: 2 }
+  slo: { ttftP95Ms: 800 }
+---
+apiVersion: nebula.dev/v1alpha1
+kind: ModelDeployment
+metadata:
+  name: paper-summaries
+  namespace: research-sandbox
+spec:
+  model: models/llama-1b
+  runtime: vllm
+  tier: batch
+  pool: cpu-local
+  replicas: { min: 1, max: 1 }
+  slo: { ttftP95Ms: 5000 }

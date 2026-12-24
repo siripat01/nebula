@@ -53,6 +53,15 @@ func badRequest(detail string) BadRequestApplicationProblemPlusJSONResponse {
 	return BadRequestApplicationProblemPlusJSONResponse(p)
 }
 
+func conflict(detail string) ConflictApplicationProblemPlusJSONResponse {
+	return ConflictApplicationProblemPlusJSONResponse(Problem{
+		Type:   problemTypeBase + "conflict",
+		Title:  "Already exists",
+		Status: http.StatusConflict,
+		Detail: detail,
+	})
+}
+
 func unavailable() UnavailableApplicationProblemPlusJSONResponse {
 	p := Problem{
 		Type:   problemTypeBase + "unavailable",
