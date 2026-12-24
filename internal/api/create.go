@@ -9,6 +9,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/siripat01/nebula/internal/placement"
 	nebulav1alpha1 "github.com/siripat01/nebula/pkg/apis/nebula/v1alpha1"
@@ -44,6 +45,16 @@ func (s *Server) CreateDeployment(ctx context.Context, req CreateDeploymentReque
 	}
 
 	if req.Params.DryRun != nil && *req.Params.DryRun {
+		// A preview may check the name first, because it creates nothing. The real
+		// create below relies on AlreadyExists, which two callers cannot both pass.
+		var taken nebulav1alpha1.ModelDeployment
+		err := s.reader.Get(ctx, client.ObjectKey{Namespace: req.Project, Name: req.Body.Name}, &taken)
+		if err == nil {
+			return CreateDeployment409ApplicationProblemPlusJSONResponse{conflict("deployment " + req.Body.Name + " already exists")}, nil
+		}
+		if !apierrors.IsNotFound(err) {
+			return CreateDeployment503ApplicationProblemPlusJSONResponse{unavailable()}, nil
+		}
 		return CreateDeployment200JSONResponse(placementFrom(placed)), nil
 	}
 

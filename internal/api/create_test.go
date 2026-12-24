@@ -151,6 +151,29 @@ func TestDryRunBadRequest(t *testing.T) {
 	}
 }
 
+// The preview must not promise a create that would answer 409.
+func TestDryRunNameTaken(t *testing.T) {
+	taken := modelDeployment("support-assistant", "new-bot")
+	s := newTestServer(t, append(createFixture(), taken)...)
+
+	rec := post(t, s, dryRunPath, validSpec())
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("status = %d, want 409; body: %s", rec.Code, rec.Body)
+	}
+	if p := decodeProblem(t, rec); !strings.Contains(p.Detail, "new-bot") {
+		t.Errorf("detail = %q, want it to name new-bot", p.Detail)
+	}
+}
+
+func TestDryRunNameCheckFails(t *testing.T) {
+	c, _ := readerWith(errors.New("connection refused"), createFixture()...)
+
+	rec := post(t, NewServer(c, c, c), dryRunPath, validSpec())
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("status = %d, want 503; body: %s", rec.Code, rec.Body)
+	}
+}
+
 func TestDryRunNotAProject(t *testing.T) {
 	for _, project := range []string{"no-such-project", "kube-system"} {
 		t.Run(project, func(t *testing.T) {
