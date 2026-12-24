@@ -21,11 +21,6 @@ func (s *Server) ChatDeployment(_ context.Context, _ ChatDeploymentRequestObject
 	return nil, errNotImplemented
 }
 
-// CreateDeployment implements [StrictServerInterface].
-func (s *Server) CreateDeployment(_ context.Context, _ CreateDeploymentRequestObject) (CreateDeploymentResponseObject, error) {
-	return nil, errNotImplemented
-}
-
 // GetDeploymentMetrics implements [StrictServerInterface].
 func (s *Server) GetDeploymentMetrics(_ context.Context, _ GetDeploymentMetricsRequestObject) (GetDeploymentMetricsResponseObject, error) {
 	return nil, errNotImplemented
