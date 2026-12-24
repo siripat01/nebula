@@ -126,6 +126,15 @@ test.describe("degraded", () => {
   test.use(scenario("degraded"));
 
   test("shows the disconnected spoke and failed workloads distinctly", async ({ page }) => {
+    // The spoke went quiet 15 minutes before the shared store was seeded. Set the browser's clock
+    // 15 minutes after that, wherever the run is in time.
+    const response = await page.request.get("/api/v1/clusters");
+    const { items } = (await response.json()) as {
+      items: { connected: boolean; lastSeen: string }[];
+    };
+    const spoke = items.find((cluster) => !cluster.connected);
+    if (!spoke) throw new Error("the degraded scenario has no disconnected cluster");
+    await page.clock.install({ time: Date.parse(spoke.lastSeen) + 15 * 60_000 });
     await page.goto(OVERVIEW);
     const map = page.getByRole("img", { name: /Hub gke-hub/ });
     await expect(map.getByText("Disconnected, last seen 15 min ago")).toBeVisible();

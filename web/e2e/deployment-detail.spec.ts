@@ -43,6 +43,34 @@ test.describe("healthy", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("shows the live numbers at once and a sparkline under each when the series arrive", async ({
+    page,
+  }) => {
+    await page.goto(SUMMARY);
+    const tiles = page.getByRole("region", { name: "Right now" });
+    await expect(tiles).toContainText("14 req/s");
+    await expect(tiles).toContainText("312 ms");
+    await expect(tiles).toContainText("Target 800 ms");
+    await expect(tiles).toContainText("41.8 tokens/s");
+    await expect(tiles).not.toContainText("Over target");
+    await expect(tiles.locator("svg")).toHaveCount(3);
+  });
+
+  test("hides a sparkline whose series failed, without an error", async ({ page }) => {
+    await page.route("**/metrics?*metric=tokens_per_second*", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({ title: "Service unavailable", status: 503, detail: "Try later." }),
+      }),
+    );
+    await page.goto(SUMMARY);
+    const tiles = page.getByRole("region", { name: "Right now" });
+    await expect(tiles.locator("svg")).toHaveCount(2);
+    await expect(tiles).toContainText("41.8 tokens/s");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
   test("a summary URL with an unknown tab shows the summary", async ({ page }) => {
     await page.goto(`${SUMMARY}&tab=bogus`);
     await expect(page.getByRole("region", { name: "Placement and cost" })).toBeVisible();
@@ -119,8 +147,57 @@ test.describe("healthy", () => {
   });
 });
 
+test.describe("endpoint examples", () => {
+  test.use({ ...scenario("healthy"), permissions: ["clipboard-read", "clipboard-write"] });
+  const ENDPOINT = "https://api.nebula.example.com/support-assistant/support-bot/v1";
+
+  test("switch between curl and Python with the arrow keys", async ({ page }) => {
+    await page.goto(SUMMARY);
+    const tabs = page.getByRole("tablist", { name: "Endpoint examples" });
+    const curl = tabs.getByRole("tab", { name: "curl" });
+    await expect(curl).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel")).toContainText(`curl ${ENDPOINT}/chat/completions`);
+
+    await curl.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.getByRole("tab", { name: "Python" })).toBeFocused();
+    await expect(tabs.getByRole("tab", { name: "Python" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByRole("tabpanel")).toContainText(`base_url="${ENDPOINT}"`);
+    await expect(page.getByRole("tabpanel")).toContainText('model="models/qwen3-8b-support"');
+    await expectNoA11yViolations(page);
+  });
+
+  test("Copy puts the example, endpoint included, on the clipboard and announces it", async ({
+    page,
+  }) => {
+    await page.goto(SUMMARY);
+    await expect(page.getByRole("status")).toHaveText("");
+    await page.getByRole("button", { name: "Copy" }).click();
+    await expect(page.getByRole("status")).toHaveText("Copied");
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+    expect(clipboard).toContain(`curl ${ENDPOINT}/chat/completions`);
+    await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  });
+});
+
 test.describe("degraded", () => {
   test.use(scenario("degraded"));
+
+  test("marks a time to first token over its target with the warn tone", async ({ page }) => {
+    await page.route("**/deployments/support-bot", async (route) => {
+      const response = await route.fetch();
+      const deployment = await response.json();
+      deployment.metrics.ttftP95Ms = 1200;
+      await route.fulfill({ response, json: deployment });
+    });
+    await page.goto(SUMMARY);
+    const tiles = page.getByRole("region", { name: "Right now" });
+    await expect(tiles).toContainText("Over target");
+    await expect(tiles.getByText("1200")).toHaveCSS("color", "rgb(154, 98, 18)");
+  });
 
   test("shows a failed deployment's message and still draws its charts", async ({ page }) => {
     await page.goto(METRICS);

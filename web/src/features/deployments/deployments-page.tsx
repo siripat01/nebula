@@ -1,15 +1,18 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { SortingState } from "@tanstack/react-table";
+import { Rocket, SearchX } from "lucide-react";
+import type { Deployment } from "@/api/gen/types.gen";
 import { deploymentsQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { Panel } from "@/components/panel";
+import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useProject } from "@/lib/project";
-import { clouds, deploymentPhase, phaseTone } from "@/lib/registries";
+import { clouds, phaseDisplay } from "@/lib/registries";
 import { DeploymentsTable } from "./deployments-table";
-import { CLOUDS, DEFAULT_SORT, isSortKey, PHASES } from "./search";
+import { CLOUDS, DEFAULT_SORT, type Facets, facet, isSortKey, PHASES } from "./search";
 
 const route = getRouteApi("/_project/deployments/");
 
@@ -21,47 +24,40 @@ const newDeployment = (
   </Button>
 );
 
-function Filters() {
+function Filters({
+  statusCounts,
+  cloudCounts,
+}: Pick<Facets<Deployment>, "statusCounts" | "cloudCounts">) {
   const { status, cloud } = route.useSearch();
   const navigate = route.useNavigate();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <label htmlFor="filter-status">Status</label>
-        <NativeSelect
-          id="filter-status"
-          value={status ?? ""}
-          onChange={(e) => {
-            const next = PHASES.find((p) => p === e.target.value);
-            navigate({ search: (prev) => ({ ...prev, status: next }), replace: true });
-          }}
-        >
-          <option value="">All statuses</option>
-          {PHASES.map((phase) => (
-            <option key={phase} value={phase}>
-              {phaseTone[phase].label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <label htmlFor="filter-cloud">Cloud</label>
-        <NativeSelect
-          id="filter-cloud"
-          value={cloud ?? ""}
-          onChange={(e) => {
-            const next = CLOUDS.find((c) => c === e.target.value);
-            navigate({ search: (prev) => ({ ...prev, cloud: next }), replace: true });
-          }}
-        >
-          <option value="">All clouds</option>
-          {CLOUDS.map((c) => (
-            <option key={c} value={c}>
-              {clouds[c].label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      <Segmented
+        label="Status"
+        value={status}
+        options={[
+          { value: undefined, label: "All", count: statusCounts.all },
+          ...PHASES.map((phase) => ({
+            value: phase,
+            label: phaseDisplay[phase].label,
+            count: statusCounts[phase],
+          })),
+        ]}
+        onValueChange={(next) =>
+          navigate({ search: (prev) => ({ ...prev, status: next }), replace: true })
+        }
+      />
+      <Segmented
+        label="Cloud"
+        value={cloud}
+        options={[
+          { value: undefined, label: "All", count: cloudCounts.all },
+          ...CLOUDS.map((c) => ({ value: c, label: clouds[c].label, count: cloudCounts[c] })),
+        ]}
+        onValueChange={(next) =>
+          navigate({ search: (prev) => ({ ...prev, cloud: next }), replace: true })
+        }
+      />
     </div>
   );
 }
@@ -73,9 +69,7 @@ export function DeploymentsPage() {
   const navigate = route.useNavigate();
 
   const all = data.items;
-  const shown = all.filter(
-    (d) => (!status || deploymentPhase(d) === status) && (!cloud || d.cloud === cloud),
-  );
+  const { shown, statusCounts, cloudCounts } = facet(all, { status, cloud });
   const filtered = status !== undefined || cloud !== undefined;
   const sorting: SortingState = [
     { id: sort ?? DEFAULT_SORT.key, desc: (dir ?? DEFAULT_SORT.dir) === "desc" },
@@ -84,14 +78,15 @@ export function DeploymentsPage() {
   const body =
     all.length === 0 ? (
       <EmptyState
+        icon={Rocket}
         title="No deployments yet"
         description="Deploy a model to serve it from your clusters."
         action={newDeployment}
       />
     ) : (
-      <section className="rounded-lg border border-rule bg-surface px-5 pt-4 pb-2">
+      <Panel>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          <Filters />
+          <Filters statusCounts={statusCounts} cloudCounts={cloudCounts} />
           <p role="status" className="text-[13px] text-muted">
             {filtered
               ? `${shown.length} of ${all.length} deployments`
@@ -101,6 +96,7 @@ export function DeploymentsPage() {
         {shown.length === 0 ? (
           <div className="py-4">
             <EmptyState
+              icon={SearchX}
               title="No deployments match these filters"
               action={
                 <Button
@@ -139,7 +135,7 @@ export function DeploymentsPage() {
         {data.nextCursor !== null && (
           <p className="py-3 text-[13px] text-muted">Showing the first {all.length} deployments.</p>
         )}
-      </section>
+      </Panel>
     );
 
   return (

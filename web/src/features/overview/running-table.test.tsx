@@ -29,13 +29,10 @@ describe("RunningTable", () => {
 
   it("lists the most expensive workload first", () => {
     render(
-      <>
-        <h2 id="running-title">Running now</h2>
-        <RunningTable
-          workloads={[workload("cheap", 0.2), workload("dear", 1.5), workload("middle", 0.9)]}
-          clusters={clusters}
-        />
-      </>,
+      <RunningTable
+        workloads={[workload("cheap", 0.2), workload("dear", 1.5), workload("middle", 0.9)]}
+        clusters={clusters}
+      />,
     );
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual([
@@ -46,12 +43,7 @@ describe("RunningTable", () => {
   });
 
   it("offers no sorting, since the order is by cost", () => {
-    render(
-      <>
-        <h2 id="running-title">Running now</h2>
-        <RunningTable workloads={[workload("a", 1)]} clusters={clusters} />
-      </>,
-    );
+    render(<RunningTable workloads={[workload("a", 1)]} clusters={clusters} />);
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
