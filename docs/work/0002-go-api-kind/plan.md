@@ -55,7 +55,8 @@ golangci-lint is pinned in the Makefile.
 - `web/src/lib/registries.ts`: a `local` cloud entry. `web/vite.config.ts`: the
   proxy adds `Authorization` from `NEBULA_API_TOKEN`.
 - `.gitignore`: `bin/`, `.nebula/` (local token).
-- `.github/workflows/go.yml`: `make lint test` on pull requests.
+- `.github/workflows/ci.yml`: Go, web and generated-code checks on pull requests
+  and `main`. `biome.json`: skip Kubernetes YAML (`config/`, `deploy/`).
 - `CLAUDE.md`, `README.md`: Go commands and "Run on kind".
 - `docs/work/0002-go-api-kind/plan.md`, `docs/work/README.md`: status.
 
@@ -179,6 +180,15 @@ requirement numbers are in brackets.
 - **Check:** tests pass; `pnpm test` still passes; on kind, create from the
   console and watch the new deployment reach `Ready`.
 
+### Lesson 7b: CI (moved up from lesson 13)
+
+- **Learn:** what a pull request should prove; why CI and local runs share the
+  same `make` and `pnpm` commands.
+- **Build:** `.github/workflows/ci.yml` with three jobs: Go, web, generated code.
+  Written by Claude at the user's request. CD waits for the cloud clusters.
+- **Tests:** none; the workflow runs the existing ones.
+- **Check:** all three jobs are green on a pull request.
+
 ### Lesson 8: Postgres, migrations and sqlc
 
 - **Learn:** goose migrations embedded with `embed.FS`, init containers, pgx
@@ -267,7 +277,7 @@ requirement numbers are in brackets.
 
 - **Learn:** the factory's verify and review stages.
 - **Build:** the contract test against kind; the verify skill pointed at the Go
-  API; NetworkPolicy check; CI workflow; README "Run on kind"; CLAUDE.md
+  API; NetworkPolicy check; README "Run on kind"; CLAUDE.md
   commands; demo recording.
 - **Tests:** everything in Proof.
 - **Check:** every row of Proof passes; then `/deslop`, `pstack:no-comments`,
