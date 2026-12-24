@@ -21,20 +21,20 @@ describe("facet", () => {
     const { shown, statusCounts, cloudCounts } = facet(all, {});
     expect(names(shown)).toEqual(["a", "b", "c", "d", "e"]);
     expect(statusCounts).toMatchObject({ all: 5, Ready: 3, Failed: 1, Scaling: 1, Pending: 0 });
-    expect(cloudCounts).toEqual({ all: 5, gcp: 2, aws: 3 });
+    expect(cloudCounts).toEqual({ all: 5, gcp: 2, aws: 3, local: 0 });
   });
 
   it("counts statuses within the chosen cloud, and clouds within the chosen status", () => {
     const { shown, statusCounts, cloudCounts } = facet(all, { status: "Ready", cloud: "aws" });
     expect(names(shown)).toEqual(["c", "e"]);
     expect(statusCounts).toMatchObject({ all: 3, Ready: 2, Failed: 0, Scaling: 1 });
-    expect(cloudCounts).toEqual({ all: 3, gcp: 1, aws: 2 });
+    expect(cloudCounts).toEqual({ all: 3, gcp: 1, aws: 2, local: 0 });
   });
 
   it("keeps a filter's own counts out of its own faceting", () => {
     const { statusCounts, cloudCounts } = facet(all, { status: "Failed" });
     expect(statusCounts.all).toBe(5);
-    expect(cloudCounts).toEqual({ all: 1, gcp: 1, aws: 0 });
+    expect(cloudCounts).toEqual({ all: 1, gcp: 1, aws: 0, local: 0 });
   });
 
   it("tells a scaled-to-zero Ready deployment from a ready one", () => {
